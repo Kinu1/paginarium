@@ -2,22 +2,52 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { participants } from "../dist/competition/competition.module.js";
+import { participants } from "../dist/modules/competition/participants.schema.js";
+import { CompetitionService } from "../dist/modules/competition/competition.service.js";
 import {
-  draw,
+  draw as shuffle,
   invalidate,
   matches,
   pairs,
   vote,
-} from "../dist/competition/bracket.js";
+} from "../dist/modules/competition/domain/bracket.js";
 
+const draw = (ids) => shuffle(ids, (bound) => bound - 1);
 const books = Array.from({ length: 22 }, (_, i) => "livro-" + i);
+
+test("a votação repetida preserva a revisão; a reposição verifica o novo livro antes da alteração", async () => {
+  const slots = [...books];
+  const stored = { slots, votes: { P1: books[0] } };
+  const calls = [];
+  const store = {
+    async change(owner, id, revision, requiredBooks, apply) {
+      calls.push({ owner, id, revision, requiredBooks });
+      return apply(stored);
+    },
+  };
+  const competition = new CompetitionService(store, () => 0);
+  assert.equal(
+    await competition.choose("pessoa", "chave", 3, "P1", books[0]),
+    null,
+  );
+  slots[0] = null;
+  const patch = await competition.replace("pessoa", "chave", 3, 0, "novo");
+  assert.equal(patch.slots[0], "novo");
+  assert.equal(stored.slots[0], null);
+  assert.deepEqual(
+    calls.map((c) => c.requiredBooks),
+    [[], ["novo"]],
+  );
+});
 
 test("normaliza os participantes e rejeita o mesmo livro com grafias distintas", () => {
   const ids = Array.from({ length: 22 }, () => randomUUID());
   const uppercase = ids.map((id) => id.toUpperCase());
   assert.deepEqual(participants.parse(uppercase), ids);
-  assert.equal(participants.safeParse([ids[1], ...uppercase.slice(1)]).success, false);
+  assert.equal(
+    participants.safeParse([ids[1], ...uppercase.slice(1)]).success,
+    false,
+  );
 });
 
 test("22 obras disputam seis preliminares antes das oitavas e precisam de 21 votos", () => {

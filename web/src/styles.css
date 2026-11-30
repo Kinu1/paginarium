@@ -1084,3 +1084,12 @@ h1:focus {
     transition-duration: 0.01ms !important;
   }
 }
+
+.shelf-progress {
+  display: block;
+  margin: 0.3rem 0 0.6rem;
+  font-size: 0.85rem;
+}
+.book-status.st-abandoned {
+  color: #795641;
+}

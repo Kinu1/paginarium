@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { Module } from "@nestjs/common";
-import { NestFactory } from "@nestjs/core";
+import { APP_FILTER, NestFactory } from "@nestjs/core";
 import sharp from "sharp";
-import { BooksController } from "../dist/controllers.js";
-import { LibraryService } from "../dist/library.service.js";
-import { maxCoverBytes } from "../dist/book-cover.js";
+import { BooksController } from "../dist/modules/library/books.controller.js";
+import { LibraryService } from "../dist/modules/library/library.service.js";
+import { maxCoverBytes } from "../dist/modules/library/book-cover.js";
+import { DomainError } from "../dist/shared/domain-error.js";
+import { DomainErrorFilter } from "../dist/platform/http/domain-error.filter.js";
 
 test("Nest encaminha JSON e multipart, oferece capa privada sem cache e responde 204 na exclusão", async () => {
   const id = randomUUID();
@@ -30,13 +32,17 @@ test("Nest encaminha JSON e multipart, oferece capa privada sem cache e responde
       return { bytes: image, mime: "image/png" };
     },
     remove(_owner, bookId, revision) {
+      if (revision === 4) throw new DomainError("conflict", "Livro alterado.");
       calls.push({ bookId, revision });
     },
   };
   class TestModule {}
   Module({
     controllers: [BooksController],
-    providers: [{ provide: LibraryService, useValue: library }],
+    providers: [
+      { provide: LibraryService, useValue: library },
+      { provide: APP_FILTER, useClass: DomainErrorFilter },
+    ],
   })(TestModule);
   const app = await NestFactory.create(TestModule, { logger: false });
   try {
@@ -89,6 +95,13 @@ test("Nest encaminha JSON e multipart, oferece capa privada sem cache e responde
       204,
     );
     assert.deepEqual(calls.at(-1), { bookId: id, revision: 3 });
+    const conflict = await fetch(path + "?revision=4", { method: "DELETE" });
+    assert.equal(conflict.status, 409);
+    assert.deepEqual(await conflict.json(), {
+      statusCode: 409,
+      error: "Conflict",
+      message: "Livro alterado.",
+    });
   } finally {
     await app.close();
   }

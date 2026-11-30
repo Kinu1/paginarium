@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { configuration } from "../dist/config.js";
-import { searchResults } from "../dist/catalog.service.js";
+import { parse, parseId } from "../dist/platform/http/validation.js";
+import { configuration } from "../dist/platform/config.js";
+import { searchResults } from "../dist/modules/catalog/open-library.catalog.js";
 import {
   createBook,
-  parse,
-  parseId,
   updateBook,
   updateYear,
-} from "../dist/validation.js";
+} from "../dist/modules/library/library.schema.js";
 
 const reading = {
   id: randomUUID(),
