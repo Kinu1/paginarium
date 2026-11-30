@@ -22,6 +22,19 @@ test('cada mês abre a ficha correspondente e o ano agrupa por obra', () => {
   assert.equal(completedByWork(books, { ...filters, rating: 'none' })[0][0].reading.id, january.id)
 })
 
+test('recupera o percentual do e-book sem misturar as páginas de outra revisão', () => {
+  const first = setStatus(book, 'reading', '2026-01-04')
+  const pages = { ...first.readings[0], format: 'ebook', currentPage: 40, totalPages: 200, progressPercent: 20 }
+  const base = { ...first, readings: [pages] }
+  const local = { ...base, readings: [{ ...pages, currentPage: null, totalPages: null, progressPercent: 42.5 }] }
+  const remote = { ...base, revision: 2, readings: [{ ...pages, currentPage: 60, progressPercent: 30, review: 'Nota da outra sessão' }] }
+  const [reading] = recoverDraft({ base, book: local, readingId: pages.id }, remote).readings
+  assert.equal(reading.progressPercent, 42.5)
+  assert.equal(reading.currentPage, null)
+  assert.equal(reading.totalPages, null)
+  assert.equal(reading.review, 'Nota da outra sessão')
+})
+
 test('calendário une livros na data correta, sem supor dias pela conclusão', () => {
   const second = { ...book, id: 'b2', workKey: null, readings: [{ ...october, id: 'r3', days: ['2026-10-01'], finished: null }] }
   const books = [{ ...book, readings: [january, october] }, second]

@@ -78,7 +78,7 @@ export function Shelf({
             </span>
             <h2>{spotlight.title}</h2>
             <p>{spotlight.author}</p>
-            {activeReading?.progressPercent != null && <span className="shelf-progress">{activeReading.progressPercent}% da leitura</span>}
+            {activeReading?.progressPercent != null && <span className="shelf-progress">{activeReading.progressPercent.toLocaleString('pt-BR')}% da leitura</span>}
             <Button className="feature-button" onClick={() => onOpen(spotlight)}>
               <Feather /> Registrar leitura
             </Button>
