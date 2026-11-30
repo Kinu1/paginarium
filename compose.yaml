@@ -58,6 +58,7 @@ services:
       watch:
         - { action: rebuild, path: ./api/src, ignore: [generated/] }
         - { action: rebuild, path: ./api/prisma }
+        - { action: rebuild, path: ./shared }
         - { action: rebuild, path: ./api/package-lock.json }
 
   web:

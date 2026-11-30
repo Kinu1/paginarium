@@ -33,7 +33,18 @@ O Compose inicia quatro serviços. O site e a API usam as portas locais 5173 e 3
 
 ## Como as partes se conectam
 
-O frontend React, Vite e TypeScript usa Tailwind CSS e componentes shadcn/ui. A conta real é autenticada pelo Firebase. A interface envia o token à API própria em NestJS, que identifica o leitor e persiste o diário via Prisma em PostgreSQL. Alterações simultâneas usam controle de revisão. Os dados da demonstração e os rascunhos locais ficam no navegador. [Contratos da interface](shared/contracts.d.ts)
+O frontend React, Vite e TypeScript usa Tailwind CSS e componentes shadcn/ui. A conta real é autenticada pelo Firebase. A interface envia o token à API NestJS, que usa Prisma para persistir o diário no PostgreSQL. Alterações simultâneas usam controle de revisão. Os dados da demonstração e os rascunhos ficam no navegador.
+
+| Pasta | Responsabilidade |
+| --- | --- |
+| `api/src/modules/` | Rotas, regras e persistência agrupadas por biblioteca, catálogo, competição e comunidade. |
+| `api/src/platform/` | Integração com Firebase, acesso ao banco e recursos usados pelas rotas. |
+| `web/src/app/` | Sessão, navegação e composição dos adaptadores. |
+| `web/src/features/` | Telas e regras da conta, do catálogo, da estante, do diário e dos desafios. |
+| `web/src/journal/` | Contrato do diário e adaptadores para a API e a demonstração local. |
+| `shared/` | Tipos dos dados trocados entre a interface e a API. |
+
+Comece pela funcionalidade que precisa mudar. Na API, as rotas validam a entrada e chamam os serviços da aplicação. Os serviços dependem de contratos de persistência e o NestJS conecta esses contratos aos repositórios Prisma. Na interface, a composição escolhe entre os adaptadores da API e da demonstração. Regras como o cálculo de progresso e a invalidação de votos podem ser testadas diretamente. Os testes com PostgreSQL cobrem operações que dependem de transações, como excluir um livro e remover seus vínculos.
 
 ## Verificações
 
@@ -45,7 +56,7 @@ npm --prefix api ci
 npm --prefix web ci
 npm run build
 npm --prefix api test
-node --test web/src/diario/diario.test.mjs web/src/annual/annual.test.mjs
+npm --prefix web test
 npx playwright install chromium
 npm run test:browser
 node infra/testar-restauracao.mjs

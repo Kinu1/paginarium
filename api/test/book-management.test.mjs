@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
+import { parse } from "../dist/platform/http/validation.js";
 import sharp from "sharp";
-import { bookInput, checkCover, maxCoverBytes } from "../dist/book-cover.js";
+import { bookInput, checkCover, maxCoverBytes } from "../dist/modules/library/book-cover.js";
 import {
-  parse,
   parseRevision,
   patchBook,
   updateBook,
-} from "../dist/validation.js";
+} from "../dist/modules/library/library.schema.js";
 
 test("PATCH aceita remover capa, preservar metadados omitidos e requer revisão", () => {
   assert.deepEqual(

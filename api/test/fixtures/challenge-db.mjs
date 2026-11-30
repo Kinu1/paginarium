@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Database } from "../../dist/database.js";
+import { Database } from "../../dist/platform/database/database.js";
 
 /** Cada suíte usa donos únicos em um banco local de teste já migrado. */
 export async function fixture() {

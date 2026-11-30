@@ -8,6 +8,7 @@ RUN npm ci --include=dev --no-fund
 FROM dependencias AS compilacao
 COPY api/prisma ./prisma
 COPY api/prisma.config.ts api/tsconfig.json ./
+COPY shared /app/shared
 COPY api/src ./src
 RUN npm run build
 

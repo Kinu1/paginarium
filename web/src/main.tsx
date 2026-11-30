@@ -7,7 +7,7 @@ import '@fontsource/dm-sans/latin-700.css'
 import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import './styles.css'
-import App from './App'
+import App from './app/App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

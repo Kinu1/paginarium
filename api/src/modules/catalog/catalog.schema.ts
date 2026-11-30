@@ -1,0 +1,8 @@
+import { z } from "zod";
+import { parse } from "../../platform/http/validation.js";
+
+export const workKey = z.string().regex(/^\/works\/OL\d{1,16}W$/);
+export const editionKey = z.string().regex(/^\/books\/OL\d{1,16}M$/);
+export const parseWork = (value: unknown) => parse(workKey, value);
+export const parseQuery = (value: unknown) =>
+  parse(z.string().trim().min(1).max(200), value);

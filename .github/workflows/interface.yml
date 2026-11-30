@@ -22,4 +22,4 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
-      - run: node --test src/diario/diario.test.mjs src/annual/annual.test.mjs
+      - run: npm test
