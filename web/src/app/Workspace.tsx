@@ -1,6 +1,7 @@
 import { createWorkspaceServices } from './createWorkspaceServices'
+import { useLunarSounds } from './useLunarSounds'
 import { useLibrary } from '@/features/library/useLibrary'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from 'firebase/auth'
 import {
   BookMarked,
@@ -15,14 +16,21 @@ import {
   MoonStar,
   Plus,
   Trophy,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import type { Book } from '@contracts/contracts'
 import { CoverContext } from '@/components/books/BookCover'
-import { Challenges } from '@/features/challenges/Challenges'
 import { BookDialog, History } from '@/features/diary'
+import { ReadingConstellation } from '@/features/diary/ReadingConstellation'
 import { CatalogDialog } from '@/features/catalog/CatalogDialog'
 import { Shelf } from '@/features/library/Shelf'
 import { Button } from '@/components/ui/button'
+
+const Challenges = lazy(async () => {
+  const module = await import('@/features/challenges/Challenges')
+  return { default: module.Challenges }
+})
 
 const pages = [
   { id: 'shelf', label: 'Estante', short: 'Estante', icon: LibraryBig },
@@ -46,7 +54,12 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
   const [dialog, setDialog] = useState<'catalog' | null>(null)
   const [selected, setSelected] = useState<{ id: string; readingId?: string } | null>(null)
   const [toast, setToast] = useState('')
-  const {books, loading, error, reload, add, save, editBook, deleteBook} = useLibrary(journal, setToast)
+  const [showConstellation, setShowConstellation] = useState(false)
+  const {books, loading, error, reload, add, save, editBook, deleteBook} = useLibrary(journal, message => {
+    setShowConstellation(false)
+    setToast(message)
+  })
+  const {enabled: soundsEnabled, toggleSounds, playSound} = useLunarSounds()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const modalTrigger = useRef<HTMLElement | null>(null)
   useEffect(() => {
@@ -58,6 +71,7 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
     return () => clearTimeout(timer)
   }, [toast])
   function navigate(target: Page, nextScope: Scope = 'all') {
+    if (target !== page || nextScope !== scope) void playSound('page')
     setPage(target)
     setScope(nextScope)
     window.scrollTo(0, 0)
@@ -68,9 +82,21 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
     setDialog('catalog')
   }
   function openBook(book: Book, readingId?: string) {
+    void playSound('book')
     if (!dialog) modalTrigger.current = document.activeElement as HTMLElement
     setDialog(null)
     setSelected({ id: book.id, readingId })
+  }
+  async function saveReading(book: Book) {
+    const prior = books.find(item => item.id === book.id)
+    const completedIds = new Set(prior?.readings.filter(reading => reading.finished).map(reading => reading.id))
+    const saved = await save(book)
+    if (saved.readings.some(reading => reading.finished && !completedIds.has(reading.id))) {
+      setShowConstellation(true)
+      setToast('Leitura concluída e registrada.')
+    }
+    void playSound('saved')
+    return saved
   }
   function closeModal() {
     setDialog(null)
@@ -84,7 +110,7 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
   const countRead = books.filter((book) => book.readings.some((reading) => reading.finished)).length
   const currentUser = user?.displayName || user?.email || 'Sua conta'
   return (
-    <CoverContext.Provider value={journal}><div className="app-shell">
+    <CoverContext.Provider value={journal}><div className="app-shell lunar-shell">
       <a className="skip-link" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -151,6 +177,11 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
               <CalendarDays size={15} />
               {dateLabel}
             </time>
+            <button className="lunar-sound-toggle" type="button" onClick={toggleSounds}
+              aria-label="Sons do diário" aria-pressed={soundsEnabled} title={soundsEnabled ? 'Silenciar sons' : 'Ativar sons'}>
+              {soundsEnabled ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
+              <span aria-hidden="true">Sons</span>
+            </button>
             <button
               type="button"
               onClick={onAccount}
@@ -215,13 +246,17 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
               </Button>
             </div>
           ) : page === 'shelf' ? (
-            <Shelf key={scope} books={books} scope={scope} onOpen={openBook} onAdd={openCatalog} />
+            <div key="shelf" className="lunar-view"><Shelf key={scope} books={books} scope={scope} onOpen={openBook} onAdd={openCatalog} /></div>
           ) : page === 'annual' ? (
-            <Challenges books={books} journal={journal} api={challenges} onAccount={onAccount} />
+            <div key="annual" className="lunar-view">
+              <Suspense fallback={<div className="workspace-notice" role="status">Abrindo desafios…</div>}>
+                <Challenges books={books} journal={journal} api={challenges} onAccount={onAccount} />
+              </Suspense>
+            </div>
           ) : null}
           {!loading && !error && <>
-            <div hidden={page !== 'history'}><History mode="finished" books={books} onOpen={openBook} visible={page === 'history'} /></div>
-            <div hidden={page !== 'activity'}><History mode="activity" books={books} onOpen={openBook} visible={page === 'activity'} /></div>
+            <div className="lunar-view" hidden={page !== 'history'}><History mode="finished" books={books} onOpen={openBook} visible={page === 'history'} /></div>
+            <div className="lunar-view" hidden={page !== 'activity'}><History mode="activity" books={books} onOpen={openBook} visible={page === 'activity'} /></div>
           </>}
         </div>
       </main>
@@ -248,13 +283,14 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
           initialReadingId={selected?.readingId}
           ownerKey={user?.uid || 'demo'}
           onClose={closeModal}
-          onSave={save}
+          onSave={saveReading}
           onEdit={editBook}
           onDelete={async book => { await deleteBook(book); closeModal() }}
         />
       )}
       {toast && (
-        <div className="toast" role="status">
+        <div className={'toast' + (showConstellation ? ' lunar-completion-toast' : '')} role="status">
+          {showConstellation && <ReadingConstellation />}
           {toast}
         </div>
       )}

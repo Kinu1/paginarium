@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Bookmark, Feather } from 'lucide-react'
 import type { Reading } from '@contracts/contracts'
 import { formats } from '@/journal/readingLabels'
 import { hasReadingPages, pageProgress } from '@/journal/reading'
@@ -72,31 +73,34 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
     </div>
     <label>Data de início<input type="date" min="1000-01-01" max={latestDay} value={reading.started ?? ''}
       onChange={e=>update({started:e.target.value || null})}/></label>
-    <div className="jr-progress">
-      {reading.format === 'ebook' && <label>Como registrar o progresso
-        <select value={ebookMode} onChange={e => changeEbookMode(e.target.value as typeof ebookMode)}>
-          <option value="pages">Por páginas</option>
-          <option value="percentage">Por porcentagem</option>
-        </select>
-      </label>}
-      {directProgress ?
-        <label>{reading.format === 'audio' ? 'Progresso do audiobook (%)' : 'Progresso do e-book (%)'}
-          <input type="number" min={0} max={100} step={reading.format === 'audio' ? 1 : 'any'} value={progress ?? ''}
-            onChange={e => changePercentage(e.target.value === '' ? null : e.target.valueAsNumber)} />
-        </label> : <div className="jr-two">
-          <label>Página atual<input type="number" min={0} max={reading.totalPages ?? undefined} value={reading.currentPage ?? ''} onChange={e=>{
-            const currentPage = e.target.value === '' ? null : e.target.valueAsNumber
-            update({currentPage, progressPercent:pageProgress(currentPage,reading.totalPages)})
-          }}/></label>
-          <label>Total de páginas<input type="number" min={1} value={reading.totalPages ?? ''} onChange={e=>{
-            const totalPages = e.target.value === '' ? null : e.target.valueAsNumber
-            update({totalPages, progressPercent:pageProgress(reading.currentPage,totalPages)})
-          }}/></label>
-        </div>}
-      {progress !== null && progress >= 0 && progress <= 100 && <p aria-live="polite">
-        Progresso da leitura · {progress.toLocaleString('pt-BR')}%
-      </p>}
-    </div>
+    <fieldset className="lunar-progress-block">
+      <legend><Bookmark size={15} aria-hidden="true" />Progresso</legend>
+      <div className="jr-progress">
+        {reading.format === 'ebook' && <label>Como registrar o progresso
+          <select value={ebookMode} onChange={e => changeEbookMode(e.target.value as typeof ebookMode)}>
+            <option value="pages">Por páginas</option>
+            <option value="percentage">Por porcentagem</option>
+          </select>
+        </label>}
+        {directProgress ?
+          <label>{reading.format === 'audio' ? 'Progresso do audiobook (%)' : 'Progresso do e-book (%)'}
+            <input type="number" min={0} max={100} step={reading.format === 'audio' ? 1 : 'any'} value={progress ?? ''}
+              onChange={e => changePercentage(e.target.value === '' ? null : e.target.valueAsNumber)} />
+          </label> : <div className="jr-two">
+            <label>Página atual<input type="number" min={0} max={reading.totalPages ?? undefined} value={reading.currentPage ?? ''} onChange={e => {
+              const currentPage = e.target.value === '' ? null : e.target.valueAsNumber
+              update({ currentPage, progressPercent: pageProgress(currentPage, reading.totalPages) })
+            }} /></label>
+            <label>Total de páginas<input type="number" min={1} value={reading.totalPages ?? ''} onChange={e => {
+              const totalPages = e.target.value === '' ? null : e.target.valueAsNumber
+              update({ totalPages, progressPercent: pageProgress(reading.currentPage, totalPages) })
+            }} /></label>
+          </div>}
+        {progress !== null && progress >= 0 && progress <= 100 && <p aria-live="polite">
+          Progresso da leitura · {progress.toLocaleString('pt-BR')}%
+        </p>}
+      </div>
+    </fieldset>
     {calendarShown && <Calendar month={month} onMonth={setMonth} selected={days} onDay={toggleDay}
       latestDay={latestDay} />}
     {isComplete && <div className="jr-completion">
@@ -106,12 +110,14 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
           onChange={event => update({ finished: event.target.value })} />
       </label>
       <label className="jr-check"><input type="checkbox" checked={monthOnly} onChange={e => togglePrecision(e.target.checked)} />Sei apenas o mês e o ano</label>
-      <MoonRating value={reading.rating} onChange={rating => update({ rating })} />
-      <button type="button" className="jr-favorite" aria-pressed={reading.favorite} onClick={() => update({ favorite: !reading.favorite })}>
-        <span aria-hidden="true">{reading.favorite ? '♥' : '♡'}</span>{reading.favorite ? 'Leitura favorita' : 'Marcar como favorita'}
-      </button>
+      <div className="lunar-rating-block">
+        <MoonRating value={reading.rating} onChange={rating => update({ rating })} />
+        <button type="button" className="jr-favorite" aria-pressed={reading.favorite} onClick={() => update({ favorite: !reading.favorite })}>
+          <span aria-hidden="true">{reading.favorite ? '♥' : '♡'}</span>{reading.favorite ? 'Leitura favorita' : 'Marcar como favorita'}
+        </button>
+      </div>
     </div>}
-    <label>Minha resenha<textarea maxLength={30000} rows={6} placeholder="O que ficou com você depois da leitura?"
+    <label className="lunar-review"><span><Feather size={17} aria-hidden="true"/>Minha resenha</span><textarea maxLength={30000} rows={6} placeholder="O que ficou com você depois da leitura?"
       value={reading.review} onChange={e => update({ review: e.target.value })} /></label>
   </div>
 }

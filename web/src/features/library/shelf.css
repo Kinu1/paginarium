@@ -1,0 +1,220 @@
+.lunar-library {
+  --shelf-ink: var(--lunar-ink, #182638);
+  --shelf-paper: var(--lunar-paper, #fbf7ed);
+  --shelf-night: var(--lunar-night, #101b30);
+  --shelf-gold: var(--lunar-gold, #d7ad67);
+  --shelf-line: var(--lunar-line, #ded5c6);
+  color: var(--shelf-ink);
+  container-type: inline-size;
+}
+
+.current-reading {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+  grid-template-areas: "copy stage" "activity stage";
+  align-content: center;
+  gap: 1.1rem 0;
+  min-height: 18.25rem;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 2rem clamp(1.8rem, 4cqw, 3.75rem);
+  border: 1px solid #27354b;
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(ellipse at 76% 112%, #39444c 0%, transparent 47%),
+    linear-gradient(112deg, var(--shelf-night) 12%, #18283d 69%, #202e40);
+  color: var(--shelf-paper);
+}
+
+.current-reading-copy { grid-area: copy; min-width: 0; z-index: 1; }
+.current-reading-label {
+  display: inline-flex; align-items: center; gap: .5rem;
+  color: #e8c78e; font-size: .69rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase;
+}
+.current-reading-label svg { fill: #e8c78e; stroke-width: 1.2; }
+.current-reading-copy h2 {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  margin: .65rem 0 .4rem; font: 400 clamp(2.7rem, 5.7cqw, 4.35rem)/.99 'Instrument Serif', Georgia, serif;
+  letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere;
+}
+.current-author {
+  margin: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #d9dbd9; font-size: .95rem;
+}
+.current-activity { grid-area: activity; display: grid; align-content: start; gap: 1.1rem; z-index: 1; }
+.current-progress { width: min(100%, 16.5rem); }
+.current-progress-caption {
+  display: flex; justify-content: space-between; align-items: baseline; gap: .6rem;
+  color: #e5e3da; font-size: .74rem;
+}
+.current-progress-caption strong { color: #f0ce91; font-size: .81rem; font-weight: 600; }
+.current-progress progress {
+  display: block; appearance: none; width: 100%; height: .28rem;
+  margin-top: .36rem; overflow: hidden; border: 0; border-radius: 9px; background: #4d5560;
+}
+.current-progress progress::-webkit-progress-bar { background: #4d5560; }
+.current-progress progress::-webkit-progress-value { background: var(--shelf-gold); border-radius: 9px; }
+.current-progress progress::-moz-progress-bar { background: var(--shelf-gold); border-radius: 9px; }
+.current-action { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .9rem; }
+.current-action button {
+  min-height: 2.75rem; padding-inline: 1rem; border: 1px solid #fbefd6; border-radius: .55rem;
+  background: #f8efdc; color: #172638; font-weight: 600; font-size: .85rem;
+}
+.current-action button:hover { background: #fffbf1; }
+.current-action button:focus-visible, .current-cover:focus-visible { outline: 3px solid #eac17e; outline-offset: 4px; }
+.current-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: .16rem .6rem; }
+.current-days { color: #c8cbd0; font-size: .75rem; }
+.current-days::before { content: ''; display: inline-block; margin: 0 .5rem .17em 0; width: 3px; height: 3px; border-radius: 50%; background: var(--shelf-gold); }
+
+.current-stage {
+  grid-area: stage; position: relative; display: grid; place-items: center; align-self: stretch;
+  min-width: 0; min-height: 13.25rem; margin-block: -1.1rem;
+}
+.lunar-chart {
+  pointer-events: none; color: var(--shelf-gold); width: clamp(16rem, 32cqw, 25rem); aspect-ratio: 1;
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 1px solid #d9ba8034;
+  background: radial-gradient(circle at 32% 17%, #c8b385 0 1px, transparent 1.5px),
+    radial-gradient(circle at 12% 60%, #d9ba80 0 1px, transparent 1.6px),
+    radial-gradient(circle at 83% 70%, #e9d5a9 0 1px, transparent 1.6px);
+}
+.lunar-chart::before, .lunar-chart::after, .lunar-chart i { content: ''; position: absolute; border-radius: 50%; }
+.lunar-chart::before {
+  inset: 4%; background: repeating-conic-gradient(from 15deg, #d9ba807f 0deg .4deg, transparent .4deg 7.5deg);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 4px));
+}
+.lunar-chart::after { inset: 5.5%; border: 1px solid #d9ba8059; }
+.lunar-meridian { inset: 13% -12%; border: 1px solid #d9ba804a; transform: rotate(-29deg) scaleY(.42); }
+.lunar-ecliptic { inset: -14% 11%; border: 1px dashed #d9ba8059; transform: rotate(35deg) scaleX(.73); }
+.lunar-crescent { inset: 19%; box-shadow: -11px 6px 0 1px #cba66a; transform: rotate(9deg); opacity: .7; }
+.lunar-star { position: absolute; width: 1rem; height: 1rem; stroke-width: 1; fill: #d7ad67; }
+.lunar-star.first { top: 21%; left: 8%; }
+.lunar-star.second { right: 8%; top: 35%; width: .58rem; }
+.lunar-star.third { bottom: 12%; right: 24%; width: .83rem; }
+.current-cover {
+  position: relative; display: block; width: clamp(7.7rem, 14.2cqw, 10.2rem); padding: 0;
+  transform: rotate(7deg); background: transparent; border: 0; border-radius: .15rem .32rem .32rem .15rem;
+  box-shadow: 2px 1px #e8dcba, 4px 2px #a9997d, 5px 3px #5f6663, 12px 13px 18px #070d1a70;
+}
+.current-cover .book-cover { border-radius: inherit; }
+.current-cover .book-cover::after, .lunar-library .shelf-cover-wrap .book-cover::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, #11171f24, transparent 1.7%, #fffbeb22 2.8%, transparent 4%);
+  box-shadow: inset 0 0 0 1px #39382f18;
+}
+
+.lunar-library .shelf-section { margin: 0; }
+.lunar-library .current-reading + .shelf-section { margin-top: clamp(1.7rem, 3.3cqw, 2.75rem); }
+.lunar-library .shelf-heading { align-items: center; gap: .3rem 1rem; }
+.lunar-library .section-title { gap: .7rem; }
+.lunar-library .section-title h2 { font-size: clamp(2rem, 3.9cqw, 2.8rem); }
+.lunar-library .section-title > span { border: 0; padding: 0; color: #686356; font-size: .77rem; }
+.lunar-library .sort-control { gap: .32rem; color: #645f55; }
+.lunar-library .sort-control select { min-height: 2.75rem; }
+.lunar-library .shelf-tools {
+  margin: .9rem 0 1.35rem; padding-bottom: .85rem; border-bottom: 1px solid var(--shelf-line);
+}
+.lunar-library .status-tabs { gap: .16rem; }
+.shelf-status-select { display: none; }
+.lunar-library .status-tabs button {
+  position: relative; min-height: 2.6rem; padding: .45rem .72rem; border-radius: 999px;
+  border-color: transparent; background: transparent; color: #5d5d58; font-size: .82rem;
+}
+.lunar-library .status-tabs button[aria-pressed='true'] {
+  background: #eee6d7; border-color: #ded0b9; color: #312d25;
+}
+.lunar-library .status-tabs button:hover { background: #f0eadd; }
+.lunar-library .shelf-search {
+  min-height: 2.6rem; background: transparent; border: 1px solid var(--shelf-line); border-radius: .6rem; padding-inline: .7rem;
+}
+.lunar-library .shelf-search input { width: 8rem; }
+.lunar-library .shelf-search input::placeholder { color: #736b5d; opacity: 1; }
+.lunar-library .shelf-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.65rem clamp(.85rem, 2.15cqw, 1.8rem); }
+.lunar-library .shelf-book { border-radius: .32rem; }
+.lunar-library .shelf-cover-wrap { margin: 0 0 .85rem; }
+.lunar-library .shelf-cover-wrap .book-cover {
+  border-radius: .15rem .36rem .36rem .15rem; box-shadow: 1px 3px 5px #352d221c, 0 9px 13px -11px #352d2270;
+}
+.lunar-library .shelf-book > strong {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font: 400 clamp(1.27rem, 2.5cqw, 1.7rem)/1.06 'Instrument Serif', Georgia, serif;
+  letter-spacing: -.018em; text-wrap: pretty; color: var(--shelf-ink);
+}
+.lunar-library .book-author {
+  overflow: hidden; width: 100%; text-overflow: ellipsis; white-space: nowrap; color: #645f56;
+  margin: .28rem 0 .52rem; font-size: .8rem;
+}
+.shelf-book-meta { display: flex; gap: .35rem .65rem; align-items: center; flex-wrap: wrap; }
+.lunar-library .book-status { font-size: .71rem; line-height: 1.35; padding: .22rem .44rem; border-radius: .3rem; }
+.lunar-library .st-reading { background: #e3e9e2; color: #354e45; }
+.lunar-library .st-want { background: #e9e8e5; color: #4f5661; }
+.lunar-library .st-read { background: #f1e7d4; color: #6f512e; }
+.lunar-library .st-abandoned { background: #eee3df; color: #754c3c; }
+.shelf-book-rating { display: inline-flex; align-items: center; gap: .19rem; font-size: .74rem; font-weight: 600; color: #665232; }
+.shelf-book-rating svg { fill: #c09b60; stroke: #836539; stroke-width: 1.4; }
+.lunar-library .favorite-pin { background: #f9ecd4; color: #6a4c39; }
+.lunar-library .empty-shelf { border-color: var(--shelf-line); min-height: 12rem; align-content: center; }
+.lunar-library .shelf-section :is(button, select):focus-visible, .lunar-library .shelf-search:focus-within {
+  outline: 3px solid #8b632b; outline-offset: 3px;
+}
+
+@container (max-width: 52rem) {
+  .lunar-library .shelf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 42rem) {
+  .lunar-library .shelf-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lunar-library .shelf-tools { display: grid; grid-template-columns: 1fr; gap: .5rem; }
+  .lunar-library .shelf-search { width: 100%; grid-row: 1; }
+  .lunar-library .shelf-search input { width: 100%; }
+}
+@container (max-width: 30rem) {
+  .current-reading {
+    grid-template-columns: minmax(0,1fr) minmax(0,.63fr); grid-template-areas: "copy stage" "activity activity";
+    align-items: center; align-content: start; gap: .9rem 0; min-height: auto;
+    padding: 1.2rem 1.1rem; border-radius: .9rem;
+  }
+  .current-reading-copy h2 { margin: .45rem 0 .35rem; font-size: clamp(2rem, 9cqw, 2.7rem); }
+  .current-reading-label { gap: .35rem; font-size: .58rem; }
+  .current-author { font-size: .83rem; }
+  .current-stage { min-height: 7.4rem; margin: -.4rem -.15rem -.4rem 0; clip-path: inset(-.85rem -1.1rem -.8rem -.1rem); }
+  .current-cover { width: clamp(4.2rem, 19cqw, 6rem); }
+  .lunar-chart { width: clamp(9rem, 41cqw, 13rem); }
+  .lunar-crescent { box-shadow: -5px 3px 0 1px #cba66a; }
+  .current-activity {
+    grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .75rem; padding-top: .8rem;
+    border-top: 1px solid #e4ca9733;
+  }
+  .current-progress-caption { font-size: .68rem; }
+  .current-action { flex-wrap: nowrap; }
+  .current-action button { font-size: .74rem; padding-inline: .62rem; }
+  .current-action:only-child { grid-column: 1 / -1; }
+  .current-byline { flex-direction: column; }
+  .current-days { font-size: .7rem; }
+  .current-days::before { display: none; }
+  .lunar-library .shelf-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.4rem .95rem; }
+  .lunar-library .shelf-heading { column-gap: .5rem; }
+  .lunar-library .shelf-options { gap: .4rem; }
+  .lunar-library .section-title { gap: .45rem; }
+  .lunar-library .section-title > span { font-size: .7rem; }
+  .lunar-library .sort-control { gap: 0; }
+  .lunar-library .sort-control > span { position: absolute; clip-path: inset(50%); }
+  .lunar-library .sort-control select { font-size: .76rem; }
+  .lunar-library .shelf-tools { grid-template-columns: minmax(0,1fr) auto; gap: .5rem; margin: .4rem 0 1.1rem; padding-bottom: .85rem; }
+  .lunar-library .shelf-search { grid-column: 1; min-height: 2.75rem; }
+  .lunar-library .status-tabs { display: none; }
+  .shelf-status-select {
+    position: relative; display: inline-flex; grid-row: 1; grid-column: 2; align-items: center;
+    border: 1px solid var(--shelf-line); border-radius: .6rem; background: #f4eddf; font-size: .76rem;
+  }
+  .shelf-status-select svg { position: absolute; pointer-events: none; }
+  .shelf-status-select svg:first-child { left: .65rem; }
+  .shelf-status-select svg:last-child { right: .55rem; }
+  .shelf-status-select select { appearance: none; min-height: 2.75rem; height: 100%; padding: .4rem 1.6rem .4rem 1.95rem; background: transparent; color: var(--shelf-ink); border-radius: inherit; }
+  .lunar-library .shelf-cover-wrap { margin-bottom: .65rem; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .current-cover { transition: transform .18s ease; }
+  .current-cover:hover { transform: rotate(5deg) translateY(-2px); }
+  .lunar-library .shelf-book:hover .book-cover { transform: translateY(-3px); }
+}

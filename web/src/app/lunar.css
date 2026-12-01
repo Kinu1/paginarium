@@ -1,0 +1,163 @@
+:root {
+  --lunar-ink: #182638;
+  --lunar-night: #101b30;
+  --lunar-paper: #fbf7ed;
+  --lunar-surface: #fffaf0;
+  --lunar-gold: #d7ad67;
+  --lunar-bronze: #815b2d;
+  --lunar-line: #ded5c6;
+  --lunar-muted: #575e67;
+}
+
+.lunar-shell {
+  --paper: var(--lunar-paper);
+  --ink: var(--lunar-ink);
+  --navy: var(--lunar-night);
+  --line: var(--lunar-line);
+  --muted: var(--lunar-muted);
+  background:
+    radial-gradient(ellipse at 90% 0, #e6d8bd70, transparent 36rem),
+    var(--lunar-paper);
+  color: var(--lunar-ink);
+}
+
+.lunar-shell .side {
+  border-right: 1px solid #37425a;
+  background:
+    radial-gradient(ellipse at -4% 30%, #253857 0%, transparent 60%),
+    linear-gradient(175deg, #111c31, #111f34 74%, #182741);
+}
+
+.lunar-shell .wordmark {
+  border-color: #d7ad6740;
+}
+
+.lunar-shell .side-nav button,
+.lunar-shell .side-collections button {
+  border: 1px solid transparent;
+}
+
+.lunar-shell .side-nav button[aria-current='page'],
+.lunar-shell .side-collections button[aria-pressed='true'] {
+  border-color: #d7ad6752;
+  background: #30415b;
+  color: #fff3d8;
+  box-shadow: inset 2px 0 var(--lunar-gold);
+}
+
+.lunar-shell .utility-bar {
+  background: #fffaf0a6;
+  border-color: var(--lunar-line);
+}
+
+.lunar-shell .journal-label {
+  color: #594a36;
+  letter-spacing: .025em;
+}
+
+.lunar-shell .journal-label svg { color: var(--lunar-bronze); }
+
+.lunar-shell .utility-right button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 100px;
+}
+
+.lunar-shell .utility-right .lunar-sound-toggle {
+  display: inline-flex;
+  justify-content: center;
+  gap: .45rem;
+  width: auto;
+  padding-inline: .75rem;
+  color: var(--lunar-ink);
+  border: 1px solid var(--lunar-line);
+  background: #fffaf0;
+  font-size: .8rem;
+}
+
+.lunar-shell .utility-right .lunar-sound-toggle[aria-pressed='true'] {
+  border-color: #c4a172;
+  background: #f0e0c1;
+}
+
+.lunar-shell .page-header {
+  position: relative;
+  padding-block: .35rem 1.3rem;
+  background:
+    linear-gradient(90deg, #a37143 0 2.8rem, var(--lunar-line) 2.8rem 100%)
+    left bottom / 100% 1px no-repeat;
+}
+.lunar-shell .page-header h1 {
+  color: var(--lunar-ink);
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+}
+.lunar-shell .page-header > * { min-width: 0; }
+.lunar-shell .page-header .add-button {
+  min-height: 44px;
+  flex: none;
+  background: var(--lunar-night);
+  color: var(--lunar-paper);
+  box-shadow: 0 3px 8px #101b3020;
+}
+.lunar-shell .page-header .add-button:hover { background: #2c3e57; }
+.lunar-shell .workspace-notice {
+  border: 1px solid var(--lunar-line);
+  border-radius: .7rem;
+  background: var(--lunar-surface);
+}
+.lunar-shell .toast {
+  background: var(--lunar-night);
+  color: #fff5df;
+  border: 1px solid #d7ad6780;
+}
+.lunar-shell .lunar-completion-toast {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lunar-view:not([hidden]) { animation: lunar-view-enter 190ms ease-out; }
+
+  @keyframes lunar-view-enter {
+    from { opacity: .45; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media (max-width: 700px) {
+  .lunar-shell .utility-bar {
+    min-height: 61px;
+    background: var(--lunar-night);
+    border-bottom: 1px solid #d7ad6752;
+  }
+  .lunar-shell .utility-right { gap: .45rem; }
+  .lunar-shell .utility-right .lunar-sound-toggle {
+    padding: 0;
+    color: #f9edcf;
+    background: #233451;
+    border-color: #d7ad6761;
+  }
+  .lunar-shell .utility-right .lunar-sound-toggle[aria-pressed='true'] {
+    color: var(--lunar-night);
+    background: #ebd4a8;
+  }
+  .lunar-sound-toggle span { display: none; }
+  .lunar-shell .page-header {
+    margin-bottom: .65rem;
+    padding-bottom: .85rem;
+  }
+  .lunar-shell .page-header h1 { font-size: clamp(2rem, 9.7vw, 2.75rem); }
+  .lunar-shell .mobile-nav {
+    gap: .3rem;
+    border-color: #d7ad674f;
+    background: var(--lunar-night);
+  }
+  .lunar-shell .mobile-nav button { flex: 1; min-width: 0; }
+  .lunar-shell .mobile-nav button[aria-current='page'] {
+    box-shadow: inset 0 2px var(--lunar-gold);
+    background: #30415b;
+    color: #fff0cd;
+  }
+}

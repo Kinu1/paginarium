@@ -15,16 +15,18 @@ export function Calendar({ month, onMonth, selected, onDay, activeDay, activity 
   const first = new Date(year, n - 1, 1)
   const total = new Date(year, n, 0).getDate()
   const shift = (offset: number) => onMonth(dateKey(new Date(year, n - 1 + offset, 1)).slice(0, 7))
-  const maximum = latestDay ?? dateKey()
+  const today = dateKey()
+  const maximum = latestDay ?? today
   const navigationLimit = [maximum, ...selected].sort().at(-1)!.slice(0, 7)
-  const weekdays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+  const weekdays = activity ? ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] : ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
   return <div className="jr-calendar">
     <div className="jr-calendar-tools">
       <button aria-label="Mês anterior" type="button" onClick={() => shift(-1)}>‹</button>
-      <label>
+      <label className={activity ? 'jr-month-picker' : undefined}>
         <span className="jr-sr">Mês do calendário</span>
         <input aria-label="Mês do calendário" type="month" value={month} max={activity ? undefined : navigationLimit}
           onChange={event => { if (/^\d{4}-\d{2}$/.test(event.target.value)) onMonth(event.target.value) }} />
+        {activity && <span className="jr-month-display" aria-hidden="true">{formattedMonth(month)}</span>}
       </label>
       <button aria-label="Próximo mês" type="button" onClick={() => shift(1)} disabled={!activity && month >= navigationLimit}>›</button>
     </div>
@@ -37,8 +39,10 @@ export function Calendar({ month, onMonth, selected, onDay, activeDay, activity 
         return <button key={day} type="button" aria-label={formattedDate(day) + (activity && marked ? ', com atividade' : '')}
           className={'jr-day' + (marked ? ' marked' : '') + (activeDay === day ? ' current' : '')}
           aria-pressed={activity ? activeDay === day : marked}
+          aria-current={day === today ? 'date' : undefined}
           disabled={activity ? !marked : day > maximum && !marked} onClick={() => onDay(day)}>{i + 1}</button>
       })}
     </div>
+    {activity && <p className="jr-calendar-key"><span aria-hidden="true" /> Dia com leitura</p>}
   </div>
 }

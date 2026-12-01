@@ -4,18 +4,20 @@ import {
   Bookmark,
   Check,
   ChevronDown,
-  Feather,
   Heart,
   LibraryBig,
+  Moon,
   Pause,
   RotateCcw,
   Search,
-  Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react'
 import type { Book } from '@contracts/contracts'
 import { BookCover } from '@/components/books/BookCover'
 import { Button } from '@/components/ui/button'
 import { statusLabels } from '@/journal/readingLabels'
+import { CurrentReading } from './CurrentReading'
+import './shelf.css'
 
 type Status = Book['status']
 type Scope = 'all' | 'favorites' | 'planned'
@@ -24,6 +26,13 @@ const scopes: Record<Scope, string> = {
   all: 'Meus livros',
   favorites: 'Meus favoritos',
   planned: 'Lista do ano',
+}
+const statusFilters = ['all', 'reading', 'rereading', 'want', 'read', 'abandoned'] as const
+function filterLabel(value: (typeof statusFilters)[number]) {
+  if (value === 'all') return 'Todos'
+  if (value === 'read') return 'Lidos'
+  if (value === 'abandoned') return 'Abandonados'
+  return statusLabels[value]
 }
 
 export function Shelf({
@@ -64,48 +73,16 @@ export function Shelf({
     scope === 'all'
       ? books.find((book) => book.status === 'reading' || book.status === 'rereading')
       : undefined
-  const activeReading = spotlight?.readings
-    .slice()
-    .reverse()
-    .find((reading) => reading.finished === null)
   return (
-    <>
-      {spotlight && (
-        <section className="reading-feature" aria-label="Leitura em andamento">
-          <div className="feature-copy">
-            <span className="feature-kicker">
-              <BookOpen size={16} /> {spotlight.status === 'rereading' ? 'Relendo agora' : 'Lendo agora'}
-            </span>
-            <h2>{spotlight.title}</h2>
-            <p>{spotlight.author}</p>
-            {activeReading?.progressPercent != null && <span className="shelf-progress">{activeReading.progressPercent.toLocaleString('pt-BR')}% da leitura</span>}
-            <Button className="feature-button" onClick={() => onOpen(spotlight)}>
-              <Feather /> Registrar leitura
-            </Button>
-          </div>
-          <div className="feature-art" aria-hidden="true">
-            <span className="orbit one" />
-            <span className="orbit two" />
-            <span className="orbit three" />
-            <Sparkles className="sparkle sp-one" />
-            <span className="sparkle sp-two">✦</span>
-            <span className="sparkle sp-three">✧</span>
-            <span className="sparkle sp-four">✦</span>
-            <BookCover title={spotlight.title} coverUrl={spotlight.coverUrl} />
-          </div>
-          {Boolean(activeReading?.days.length) && (
-            <span className="feature-days">
-              {activeReading!.days.length}{' '}
-              {activeReading!.days.length === 1 ? 'dia de leitura' : 'dias de leitura'}
-            </span>
-          )}
-        </section>
-      )}
+    <div className="lunar-library">
+      {spotlight && <CurrentReading book={spotlight} onOpen={onOpen} />}
       <section className="shelf-section" aria-labelledby="shelf-books-heading">
         <div className="section-line shelf-heading">
           <div className="section-title">
             <h2 id="shelf-books-heading">{scopes[scope]}</h2>
-            <span>{inScope.length}</span>
+            <span aria-live="polite" aria-atomic="true">
+              {filtered.length !== inScope.length && filtered.length + ' de '}{inScope.length} {inScope.length === 1 ? 'livro' : 'livros'}
+            </span>
           </div>
           <div className="shelf-options">
             {scope === 'planned' && (
@@ -133,18 +110,25 @@ export function Shelf({
           </div>
         </div>
         <div className="shelf-tools">
-          <div className="status-tabs" aria-label="Filtrar por status">
-            {(['all', 'reading', 'rereading', 'want', 'read', 'abandoned'] as const).map((value) => (
+          <div className="status-tabs" role="group" aria-label="Filtrar por status">
+            {statusFilters.map((value) => (
               <button
                 type="button"
                 key={value}
                 aria-pressed={status === value}
                 onClick={() => setStatus(value)}
               >
-                {value === 'all' ? 'Todos' : value === 'read' ? 'Lidos' : value === 'abandoned' ? 'Abandonados' : statusLabels[value]}
+                {filterLabel(value)}
               </button>
             ))}
           </div>
+          <label className="shelf-status-select">
+            <SlidersHorizontal aria-hidden="true" size={14} />
+            <select aria-label="Filtrar por status" value={status} onChange={event => setStatus(event.target.value as typeof status)}>
+              {statusFilters.map(value => <option key={value} value={value}>{value === 'all' ? 'Todos os status' : filterLabel(value)}</option>)}
+            </select>
+            <ChevronDown aria-hidden="true" size={12} />
+          </label>
           <label className="shelf-search" htmlFor="search-shelf">
             <Search size={16} />
             <input
@@ -162,6 +146,8 @@ export function Shelf({
             {filtered.map((book) => {
               const Icon = statusIcons[book.status]
               const favorite = book.readings.some((reading) => reading.favorite)
+              const rating = book.readings.filter(reading => reading.finished).at(-1)?.rating
+              const ratingText = book.status === 'read' && rating != null ? rating.toLocaleString('pt-BR') : ''
               return (
                 <button
                   type="button"
@@ -169,7 +155,7 @@ export function Shelf({
                   key={book.id}
                   onClick={() => onOpen(book)}
                   aria-label={
-                    'Abrir ' + book.title + ', ' + book.author + ', ' + statusLabels[book.status]
+                    ['Abrir ' + book.title, book.author, statusLabels[book.status], favorite && 'favorito', ratingText && ratingText + ' de 5 luas'].filter(Boolean).join(', ')
                   }
                 >
                   <span className="shelf-cover-wrap">
@@ -182,9 +168,11 @@ export function Shelf({
                   </span>
                   <strong>{book.title}</strong>
                   <span className="book-author">{book.author}</span>
-                  <span className={'book-status st-' + book.status}>
-                    <Icon size={13} />
-                    {statusLabels[book.status]}
+                  <span className="shelf-book-meta">
+                    <span className={'book-status st-' + book.status}><Icon size={13} />{statusLabels[book.status]}</span>
+                    {ratingText && <span className="shelf-book-rating">
+                      <Moon size={13} aria-hidden="true" />{ratingText}
+                    </span>}
                   </span>
                 </button>
               )
@@ -224,6 +212,6 @@ export function Shelf({
           </div>
         )}
       </section>
-    </>
+    </div>
   )
 }
