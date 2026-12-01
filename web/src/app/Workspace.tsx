@@ -71,7 +71,7 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
     return () => clearTimeout(timer)
   }, [toast])
   function navigate(target: Page, nextScope: Scope = 'all') {
-    if (target !== page) void playSound('page')
+    if (target !== page || nextScope !== scope) void playSound('page')
     setPage(target)
     setScope(nextScope)
     window.scrollTo(0, 0)

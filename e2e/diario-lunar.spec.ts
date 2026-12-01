@@ -14,6 +14,33 @@ async function observeSounds(page: Page) {
 
 const soundCount = (page: Page) => page.evaluate(() => Number(document.documentElement.dataset.sounds ?? 0))
 
+for (const width of [390, 1440]) {
+  test('toca ao trocar de coleção em ' + width + ' px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 880 })
+    await observeSounds(page)
+    await page.goto('/')
+    async function chooseCollection(label: string) {
+      if (width === 390) await page.getByLabel('Coleção', { exact: true }).selectOption({ label })
+      else await page.getByRole('complementary').getByRole('button', { name: label, exact: true }).click()
+    }
+
+    await chooseCollection('Favoritos')
+    await expect(page.getByRole('heading', { name: 'Meus favoritos' })).toBeVisible()
+    expect(await soundCount(page)).toBe(0)
+
+    await page.getByRole('button', { name: 'Sons do diário' }).click()
+    await chooseCollection('Lista do ano')
+    await expect(page.getByRole('heading', { name: 'Lista do ano', exact: true, level: 2 })).toBeVisible()
+    await expect.poll(() => soundCount(page)).toBe(1)
+    await chooseCollection('Lista do ano')
+    await chooseCollection('Favoritos')
+    await expect.poll(() => soundCount(page)).toBe(2)
+    await chooseCollection(width === 390 ? 'Todos os livros' : 'Estante')
+    await expect(page.getByRole('heading', { name: 'Meus livros' })).toBeVisible()
+    await expect.poll(() => soundCount(page)).toBe(3)
+  })
+}
+
 test('mantém o foco na navegação e toca apenas os sons escolhidos', async ({ page }) => {
   await observeSounds(page)
   await page.goto('/')
