@@ -16,8 +16,12 @@ export function withReadingDefaults(book: Book): Book {
 
 export function pageProgress(currentPage: number | null, totalPages: number | null) {
   return currentPage !== null && totalPages && currentPage <= totalPages
-    ? Math.round((currentPage / totalPages) * 100)
+    ? Math.round((100 * currentPage) / totalPages)
     : null
+}
+
+export function hasReadingPages(reading: Pick<Reading, 'currentPage' | 'totalPages'>) {
+  return reading.currentPage !== null || reading.totalPages !== null
 }
 
 export function readingProblem(reading: Reading): string | null {

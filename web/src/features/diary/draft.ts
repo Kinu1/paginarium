@@ -1,5 +1,5 @@
 import type { Book, Reading } from '@contracts/contracts'
-import { withReadingDefaults, pageProgress } from '../../journal/reading.ts'
+import { hasReadingPages, withReadingDefaults, pageProgress } from '../../journal/reading.ts'
 
 export interface Draft {
   base: Book
@@ -42,6 +42,30 @@ function combineReviews(first: string, second: string) {
   return [...new Set([first, second].filter(Boolean))].join('\n\n')
 }
 
+function progressOf({ format, currentPage, totalPages, progressPercent }: Reading) {
+  return { format, currentPage, totalPages, progressPercent }
+}
+
+function progressUnit(reading: Reading) {
+  return reading.format === 'physical' || (reading.format === 'ebook' && hasReadingPages(reading))
+    ? 'pages' : 'percentage'
+}
+
+function mergeProgress(base: Reading, local: Reading, remote: Reading) {
+  if (base.format !== local.format || base.format !== remote.format ||
+    progressUnit(base) !== progressUnit(local) || progressUnit(base) !== progressUnit(remote)) {
+    return changed(progressOf(base), progressOf(local), progressOf(remote))
+  }
+  const currentPage = changed(base.currentPage, local.currentPage, remote.currentPage)
+  const totalPages = changed(base.totalPages, local.totalPages, remote.totalPages)
+  return {
+    format: local.format, currentPage, totalPages,
+    progressPercent: progressUnit(local) === 'pages'
+      ? pageProgress(currentPage, totalPages)
+      : changed(base.progressPercent, local.progressPercent, remote.progressPercent),
+  }
+}
+
 // Aplicado somente após a escolha explícita de restaurar sobre uma versão mais recente.
 export function recoverDraft(draft: Draft, remote: Book): Book {
   const { base, book: local } = draft
@@ -57,11 +81,8 @@ export function recoverDraft(draft: Draft, remote: Book): Book {
     if (!original) continue
     const latest = readings[index]
     const merged: Reading = {
-      ...latest, format: changed(original.format, edited.format, latest.format),
+      ...latest, ...mergeProgress(original, edited, latest),
       started: changed(original.started, edited.started, latest.started),
-      currentPage: changed(original.currentPage, edited.currentPage, latest.currentPage),
-      totalPages: changed(original.totalPages, edited.totalPages, latest.totalPages),
-      progressPercent: changed(original.progressPercent, edited.progressPercent, latest.progressPercent),
       finished: changed(original.finished, edited.finished, latest.finished),
       days: changed(original.days, edited.days, latest.days),
       favorite: changed(original.favorite, edited.favorite, latest.favorite),
@@ -69,8 +90,6 @@ export function recoverDraft(draft: Draft, remote: Book): Book {
       review: latest.review !== original.review && edited.review !== original.review
         ? combineReviews(latest.review, edited.review) : changed(original.review, edited.review, latest.review),
     }
-    if (merged.format === 'audio') { merged.currentPage = null; merged.totalPages = null }
-    else merged.progressPercent = pageProgress(merged.currentPage, merged.totalPages)
     readings[index] = merged
   }
   // Duas releituras iniciadas em paralelo recebem IDs diferentes. A ficha ativa
@@ -81,15 +100,21 @@ export function recoverDraft(draft: Draft, remote: Book): Book {
     const originalId = remote.readings.find(r => !r.finished)?.id
     const active = open.find(r => r.id === originalId) ?? open[0]
     const localActive = local.readings.find(r => !r.finished)
-    const combined: Reading = { ...active, format: localActive?.format ?? active.format,
+    const combined: Reading = { ...active,
       started: [active.started, localActive?.started].filter((day):day is string=>!!day).sort()[0] ?? null,
-      currentPage: localActive?.currentPage ?? active.currentPage,
-      totalPages: localActive?.totalPages ?? active.totalPages,
-      progressPercent: localActive?.progressPercent ?? active.progressPercent,
       review: [...new Set(open.map(r => r.review).filter(Boolean))].join('\n\n'),
       days: [...new Set(open.flatMap(r => r.days))].sort() }
-    if (combined.format === 'audio') { combined.currentPage = null; combined.totalPages = null }
-    else combined.progressPercent = pageProgress(combined.currentPage, combined.totalPages)
+    if (localActive) {
+      if (localActive.format !== active.format || progressUnit(localActive) !== progressUnit(active)) {
+        Object.assign(combined, progressOf(localActive))
+      } else {
+        combined.currentPage = localActive.currentPage ?? active.currentPage
+        combined.totalPages = localActive.totalPages ?? active.totalPages
+        combined.progressPercent = progressUnit(active) === 'pages'
+          ? pageProgress(combined.currentPage, combined.totalPages)
+          : localActive.progressPercent ?? active.progressPercent
+      }
+    }
     reconciled = readings.filter(r => r.finished || r.id === active.id)
       .map(r => r.id === active.id ? combined : r)
   }
