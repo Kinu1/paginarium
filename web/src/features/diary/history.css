@@ -1,0 +1,304 @@
+.jr-history.jr-lunar-history {
+  --jr-ink: var(--lunar-ink, #182638);
+  --jr-paper: var(--lunar-paper, #fbf7ed);
+  --jr-night: var(--lunar-night, #101b30);
+  --jr-gold: var(--lunar-gold, #d7ad67);
+  --jr-line: var(--lunar-line, #ded5c6);
+  --jr-muted: #5e605f;
+  --jr-focus: #805e2c;
+  --jr-display: 'Instrument Serif', Georgia, serif;
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--jr-ink);
+  font-family: 'DM Sans', sans-serif;
+}
+
+.jr-lunar-history .jr-filter-panel {
+  border-bottom: 1px solid var(--jr-line);
+  padding-bottom: .35rem;
+}
+.jr-lunar-history .jr-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: .65rem .8rem;
+}
+.jr-lunar-history .jr-filters label {
+  gap: .25rem;
+  color: var(--jr-muted);
+  font-size: .78rem;
+  font-weight: 500;
+}
+.jr-lunar-history .jr-filters select {
+  min-height: 2.75rem;
+  padding: .35rem .5rem;
+  background: #fffcf5;
+  border-radius: .4rem;
+  font-size: .91rem;
+}
+.jr-lunar-history .jr-filter-options {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 1.2rem;
+  margin-top: .3rem;
+}
+.jr-lunar-history .jr-check,
+.jr-lunar-history .jr-filter-tags summary,
+.jr-lunar-history .jr-clear {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  margin: 0;
+  font-size: .84rem;
+  color: var(--jr-ink);
+}
+.jr-lunar-history .jr-filter-tags { margin: 0; min-width: 0; max-width: 100%; }
+.jr-lunar-history .jr-filter-tags summary { gap: .45rem; list-style: none; }
+.jr-lunar-history .jr-filter-tags summary::-webkit-details-marker { display: none; }
+.jr-lunar-history .jr-filter-tags summary::after {
+  content: '';
+  width: .48rem;
+  height: .48rem;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-.13rem) rotate(45deg);
+}
+.jr-lunar-history .jr-filter-tags[open] summary::after { transform: translateY(.12rem) rotate(225deg); }
+.jr-lunar-history .jr-chips { margin: .1rem 0 .5rem; }
+.jr-lunar-history .jr-chips button { min-height: 2.5rem; background: var(--jr-paper); }
+.jr-lunar-history .jr-chips button[aria-pressed='true'] { background: var(--jr-night); }
+.jr-lunar-history .jr-clear { margin-inline-start: auto; text-underline-offset: .2rem; }
+
+.jr-lunar-history .jr-results.jr-period-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.45rem 0 1rem;
+  font: 400 clamp(1.85rem, 3.2cqw, 2.45rem)/1.08 var(--jr-display);
+}
+.jr-lunar-history .jr-period-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--jr-line);
+}
+.jr-lunar-history .jr-empty {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  margin: 0;
+  padding: 1.25rem 0;
+  border: 0;
+  line-height: 1.5;
+}
+.jr-lunar-history .jr-empty svg { flex: none; color: var(--jr-ink); }
+.jr-lunar-history .jr-empty p { margin: 0; }
+
+.jr-lunar-history .jr-history-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.8rem 1rem;
+}
+.jr-lunar-history .jr-history-card { gap: 0; border-radius: .2rem; }
+.jr-lunar-history .jr-history-cover {
+  order: -2;
+  display: block;
+  max-width: none;
+  margin-bottom: .42rem;
+  border-radius: .12rem .32rem .32rem .12rem;
+  box-shadow: 0 3px 7px #27201824;
+}
+.jr-lunar-history .jr-history-cover .jr-cover-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.jr-lunar-history .jr-cover-art .book-cover { height: 100%; }
+.jr-lunar-history .jr-history-cover .jr-cover-favorite {
+  position: absolute;
+  top: .45rem;
+  right: .45rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--jr-night);
+  color: var(--jr-gold);
+}
+.jr-lunar-history .jr-history-card strong {
+  font: 400 clamp(1.38rem, 2.5cqw, 1.7rem)/1.08 var(--jr-display);
+}
+.jr-lunar-history .jr-history-card .jr-history-author { margin-top: .22rem; }
+.jr-lunar-history .jr-history-card .jr-history-rating {
+  order: -1;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 1.45rem;
+  margin-bottom: .32rem;
+  color: var(--jr-ink);
+  font-size: .79rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.jr-lunar-history .jr-history-rating .jr-moons { gap: .13em; color: inherit; font-size: 1.02rem; }
+.jr-lunar-history .jr-history-card > small { margin-top: .25rem; font-size: .76rem; line-height: 1.45; }
+.jr-lunar-history .jr-history-card:hover strong,
+.jr-lunar-history .jr-day-book:hover strong { text-decoration: underline; text-underline-offset: .14em; }
+
+.jr-lunar-history .jr-activity-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+.jr-lunar-history .jr-year-activity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.15rem), 1fr));
+  gap: .8rem;
+  align-items: start;
+}
+.jr-lunar-history .jr-mini-month {
+  min-width: 0;
+  padding: .6rem 0 .55rem;
+  border: 0;
+  border-top: 1px solid var(--jr-line);
+  border-radius: 0;
+  background: transparent;
+}
+.jr-lunar-history .jr-mini-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .35rem .55rem;
+  padding-inline: .14rem;
+}
+.jr-lunar-history .jr-mini-title { font: 400 1.55rem/1.1 var(--jr-display); }
+.jr-lunar-history .jr-mini-head small { margin-inline-start: auto; font-size: .73rem; }
+.jr-lunar-history .jr-mini-grid { margin: .6rem 0 0; gap: 0; }
+.jr-lunar-history .jr-mini-grid > * {
+  min-width: 0;
+  min-height: 1.65rem;
+  color: var(--jr-muted);
+  font-size: .76rem;
+}
+.jr-lunar-history .jr-mini-grid > :nth-child(-n+7) { font-weight: 600; font-size: .66rem; }
+.jr-lunar-history .jr-mini-grid > button {
+  justify-self: center;
+  width: 100%;
+  max-width: 1.85rem;
+  border-radius: .3rem;
+  background: var(--jr-night);
+  color: var(--jr-paper);
+  font-weight: 600;
+}
+.jr-lunar-history .jr-mini-selected { box-shadow: inset 0 0 0 2px var(--jr-gold); }
+
+.jr-lunar-history .jr-calendar {
+  max-width: none;
+  padding: clamp(.75rem, 2cqw, 1.4rem);
+  background: #fffcf5;
+  border-color: var(--jr-line);
+  border-radius: .6rem;
+}
+.jr-lunar-history .jr-calendar-tools { align-items: center; margin-bottom: .95rem; gap: .6rem; }
+.jr-lunar-history .jr-calendar-tools > button {
+  min-height: 2.75rem;
+  background: transparent;
+  border-color: var(--jr-line);
+  border-radius: .4rem;
+}
+.jr-lunar-history .jr-calendar-tools input {
+  padding: .28rem .4rem;
+  border: 1px solid var(--jr-line);
+  border-radius: .4rem;
+  background: var(--jr-paper);
+  font-family: inherit;
+}
+.jr-lunar-history .jr-month-picker { position: relative; }
+.jr-lunar-history .jr-month-display {
+  position: absolute;
+  inset: 1px 2.4rem 1px .5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: var(--jr-paper);
+  color: var(--jr-ink);
+  font-size: .92rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+}
+.jr-lunar-history .jr-month-picker:focus-within .jr-month-display { visibility: hidden; }
+.jr-lunar-history .jr-month-picker:not(:focus-within) input { color: transparent; }
+.jr-lunar-history .jr-calendar-grid { gap: .17rem; }
+.jr-lunar-history .jr-weekday { min-height: 1.6rem; font-size: .73rem; font-weight: 600; }
+.jr-lunar-history .jr-day {
+  min-height: 2.75rem;
+  color: var(--jr-ink);
+  border-radius: .38rem;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.jr-lunar-history .jr-day:disabled { color: var(--jr-muted); }
+.jr-lunar-history .jr-day.marked { background: var(--jr-night); color: var(--jr-paper); font-weight: 600; }
+.jr-lunar-history .jr-day.current { box-shadow: inset 0 0 0 2px var(--jr-gold); }
+.jr-lunar-history .jr-day[aria-current='date'] { text-decoration: underline; text-underline-offset: .2rem; }
+.jr-lunar-history .jr-calendar-key {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: .8rem 0 0;
+  padding-top: .65rem;
+  border-top: 1px solid var(--jr-line);
+  font-size: .76rem;
+  color: var(--jr-muted);
+}
+.jr-lunar-history .jr-calendar-key span { height: .6rem; width: .6rem; border-radius: .14rem; background: var(--jr-night); }
+
+.jr-lunar-history .jr-day-readings {
+  min-width: 0;
+  border-top: 2px solid var(--jr-ink);
+}
+.jr-lunar-history .jr-day-readings header { padding: .9rem 0; }
+.jr-lunar-history .jr-day-readings .jr-results { margin: 0; font: 400 1.75rem/1.1 var(--jr-display); }
+.jr-lunar-history .jr-day-readings header p,
+.jr-lunar-history .jr-day-empty { margin: .35rem 0 0; color: var(--jr-muted); font-size: .85rem; line-height: 1.5; }
+.jr-lunar-history .jr-day-book {
+  display: grid;
+  grid-template-columns: 2.65rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .72rem 0;
+  border-top: 1px solid var(--jr-line);
+  border-bottom: 0;
+}
+.jr-lunar-history .jr-day-cover { display: block; }
+.jr-lunar-history .jr-day-cover .book-cover { border-radius: .1rem .23rem .23rem .1rem; }
+.jr-lunar-history .jr-day-cover .fallback-cover > span { display: none; }
+.jr-lunar-history .jr-day-book-info { display: grid; gap: .12rem; }
+.jr-lunar-history .jr-day-book strong { font: 400 1.3rem/1.1 var(--jr-display); overflow-wrap: anywhere; }
+.jr-lunar-history .jr-day-book-info > span { font-size: .8rem; color: var(--jr-muted); overflow-wrap: anywhere; }
+.jr-lunar-history .jr-day-book small { font-size: .73rem; }
+
+@container (min-width: 36rem) {
+  .jr-lunar-history .jr-filters { grid-template-columns: .8fr 1fr 1fr 1.1fr; gap: 1rem; }
+  .jr-lunar-history .jr-history-grid { grid-template-columns: repeat(auto-fill, minmax(9.8rem, 1fr)); gap: 2rem 1.35rem; }
+}
+@container (min-width: 40rem) {
+  .jr-lunar-history .jr-activity-layout { grid-template-columns: minmax(0, 1.9fr) minmax(14rem, 1fr); gap: clamp(1.5rem, 3cqw, 2.5rem); }
+  .jr-lunar-history .jr-year-activity { gap: 1rem 1.4rem; }
+}
+@container (min-width: 66rem) {
+  .jr-lunar-history .jr-history-grid { grid-template-columns: repeat(auto-fill, minmax(10.8rem, 1fr)); }
+}
+@container (max-width: 24rem) {
+  .jr-lunar-history .jr-filter-options { column-gap: .65rem; }
+  .jr-lunar-history .jr-year-activity { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .jr-lunar-history .jr-mini-grid > * { min-height: 1.55rem; }
+}
+@container (max-width: 21.5rem) {
+  .jr-lunar-history .jr-year-activity { grid-template-columns: 1fr; }
+  .jr-lunar-history .jr-filter-options { column-gap: .75rem; }
+  .jr-lunar-history .jr-clear { margin-inline-start: 0; }
+}

@@ -274,130 +274,6 @@ h1:focus {
   font-size: 14px;
   border-radius: 7px;
 }
-.reading-feature {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  min-height: 246px;
-  align-items: center;
-  border-radius: 13px;
-  background: linear-gradient(107deg, #172e3f 0%, #1e3849 63%, #293e4c 100%);
-  color: #faf5e5;
-}
-.feature-copy {
-  position: relative;
-  z-index: 2;
-  width: 57%;
-  padding: 25px 0 27px clamp(22px, 3.4vw, 48px);
-}
-.feature-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-transform: uppercase;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #e2cfa1;
-}
-.feature-copy h2 {
-  font: 400 clamp(42px, 4.1vw, 67px)/0.99 var(--serif);
-  letter-spacing: -0.034em;
-  margin: 13px 0 6px;
-  overflow-wrap: anywhere;
-}
-.feature-copy p {
-  font-size: 15px;
-  color: #d6dcda;
-}
-.feature-button {
-  margin-top: 23px;
-  background: #f3ecd9;
-  color: #233443;
-  min-height: 36px;
-  padding-inline: 13px;
-  font-weight: 600;
-  font-size: 13px;
-}
-.feature-button:hover {
-  background: #fff7e4;
-}
-.feature-art {
-  width: 43%;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  display: grid;
-  place-items: center;
-}
-.orbit {
-  position: absolute;
-  border: 1px solid #dfd2ad44;
-  border-radius: 50%;
-  transform: rotate(-19deg);
-  pointer-events: none;
-}
-.orbit.one {
-  width: 130%;
-  height: 109%;
-  right: -16%;
-}
-.orbit.two {
-  width: 150%;
-  height: 144%;
-  right: -27%;
-  border-color: #dfd2ad29;
-}
-.orbit.three {
-  width: 170%;
-  height: 175%;
-  right: -35%;
-  border-color: #dfd2ad1c;
-}
-.sparkle {
-  position: absolute;
-  color: #d2bd87;
-}
-.sp-one {
-  right: 13%;
-  top: 17%;
-  width: 19px;
-  stroke-width: 1;
-}
-.sp-two {
-  right: 75%;
-  top: 15%;
-  font-size: 16px;
-}
-.sp-three {
-  right: 78%;
-  bottom: 20%;
-  font-size: 28px;
-}
-.sp-four {
-  right: 8%;
-  bottom: 30%;
-  font-size: 14px;
-}
-.feature-art .book-cover {
-  width: clamp(100px, 10.2vw, 152px);
-  rotate: 8deg;
-  transform: perspective(800px) rotateY(-8deg);
-  box-shadow:
-    3px 2px 0 #d8cead,
-    6px 3px 0 #4b5651,
-    17px 17px 25px #061a2470;
-  border-radius: 2px 3px 3px 2px;
-}
-.feature-days {
-  position: absolute;
-  right: 15px;
-  bottom: 10px;
-  color: #ded6bd;
-  font-size: 11px;
-}
 .shelf-section {
   margin-top: 31px;
 }
@@ -807,9 +683,6 @@ h1:focus {
   }
 }
 @media (min-width: 1600px) {
-  .reading-feature {
-    min-height: 270px;
-  }
 }
 @media (max-width: 1170px) {
   .side {
@@ -864,9 +737,6 @@ h1:focus {
   }
   .sidebar-account > svg {
     display: none;
-  }
-  .reading-feature {
-    min-height: 210px;
   }
 }
 @media (max-width: 700px) {
@@ -969,46 +839,6 @@ h1:focus {
     color: #fff3cc;
     background: #2f4553;
   }
-  .reading-feature {
-    min-height: 192px;
-    border-radius: 9px;
-  }
-  .feature-copy {
-    width: 60%;
-    padding: 19px 0 20px 18px;
-  }
-  .feature-kicker {
-    font-size: 9px;
-    letter-spacing: 0.13em;
-  }
-  .feature-kicker svg {
-    width: 13px;
-  }
-  .feature-copy h2 {
-    font-size: clamp(32px, 8vw, 42px);
-    margin: 7px 0;
-  }
-  .feature-copy p {
-    font-size: 12px;
-  }
-  .feature-button {
-    font-size: 11px;
-    min-height: 32px;
-    height: 32px;
-    margin-top: 12px;
-    padding: 0 9px;
-  }
-  .feature-art {
-    width: 40%;
-  }
-  .feature-art .book-cover {
-    width: clamp(66px, 19vw, 110px);
-  }
-  .feature-days {
-    font-size: 9px;
-    right: 7px;
-    bottom: 6px;
-  }
   .shelf-section {
     margin-top: 23px;
   }
@@ -1062,17 +892,8 @@ h1:focus {
   .page-body {
     padding-inline: 12px;
   }
-  .feature-copy {
-    width: 63%;
-  }
-  .feature-art {
-    width: 36%;
-  }
   .sort-control > span {
     display: none;
-  }
-  .feature-copy h2 {
-    font-size: 30px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1085,11 +906,6 @@ h1:focus {
   }
 }
 
-.shelf-progress {
-  display: block;
-  margin: 0.3rem 0 0.6rem;
-  font-size: 0.85rem;
-}
 .book-status.st-abandoned {
   color: #795641;
 }

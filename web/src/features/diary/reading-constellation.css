@@ -1,0 +1,52 @@
+.reading-constellation {
+  display: inline-block;
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 1.65rem;
+  vertical-align: middle;
+  color: var(--lunar-gold, #d7ad67);
+  pointer-events: none;
+}
+.reading-constellation i {
+  --link-length: .9rem;
+  --link-tilt: -35deg;
+  position: absolute;
+  width: .36rem;
+  height: .36rem;
+  top: 1rem;
+  left: .12rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.reading-constellation i:nth-child(2) { left: .85rem; top: .48rem; --link-length: .96rem; --link-tilt: 20deg; }
+.reading-constellation i:nth-child(3) { left: 1.75rem; top: .81rem; --link-length: .99rem; --link-tilt: -44deg; }
+.reading-constellation i:last-child {
+  left: 2.33rem;
+  top: .02rem;
+  width: .65rem;
+  height: .65rem;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.reading-constellation i:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--link-length);
+  height: 1px;
+  background: currentColor;
+  opacity: .72;
+  transform-origin: left center;
+  transform: rotate(var(--link-tilt));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reading-constellation i { animation: lunar-constellation-star 280ms ease-out both; }
+  .reading-constellation i:nth-child(2) { animation-delay: 100ms; }
+  .reading-constellation i:nth-child(3) { animation-delay: 200ms; }
+  .reading-constellation i:last-child { animation-delay: 300ms; }
+  @keyframes lunar-constellation-star {
+    from { opacity: 0; transform: translateY(.15rem); }
+    to { opacity: 1; transform: none; }
+  }
+}

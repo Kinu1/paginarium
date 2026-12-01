@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Heart, Trophy } from 'lucide-react';
+import { Check, Heart, MoonStar, Trophy } from 'lucide-react';
 import type { Book, YearState } from '@contracts/contracts';
 import type { Journal } from '@/journal/Journal';
 import { BookCover } from '@/components/books/BookCover';
@@ -69,7 +69,13 @@ function YearJournal({books,journal,api,year}:Props & {year:number}) {
     <nav aria-label="Desafios anuais" className="an-tabs">{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelection(null)}}>{c}</button>)}</nav>
     {error && <p role="alert">{error} <button onClick={()=>{setSelection(null);setReload(n=>n+1)}}>Atualizar o diário</button></p>}
     {category==='Competição' ? <CompetitionPanel books={books} api={api}/> : category!=='Favoritos' ? <>
-      <div className="an-heading"><h2>{category==='Bingo'?'Bingo literário':category==='De A a Z'?'Um título por letra':'Arco-íris de capas'}</h2><span>{Object.keys(state[group]).length} de {category==='Bingo'?24:items.length}</span></div>
+      <div className="an-heading an-feature">
+        <h2><MoonStar aria-hidden="true" size={21} />{category==='Bingo'?'Bingo literário':category==='De A a Z'?'Um título por letra':'Arco-íris de capas'}</h2>
+        <div className="an-progress">
+          <span>{Object.keys(state[group]).length} de {category==='Bingo'?24:items.length}</span>
+          <progress aria-label="Progresso do desafio" value={Object.keys(state[group]).length} max={category==='Bingo'?24:items.length} />
+        </div>
+      </div>
       <div className={'an-grid an-'+group}>{items.map((label,i)=>{
         const key=group==='squares'?String(i):label, value=state[group][key];
         const book = booksById.get(value);

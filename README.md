@@ -22,6 +22,8 @@ O Compose inicia quatro serviços. O site e a API usam as portas locais 5173 e 3
 
 ## O que dá para fazer
 
+O visual **Diário lunar** usa capas em destaque, papel marfim e detalhes em azul-noite. O controle **Sons** ativa os efeitos de navegação e a confirmação de salvamento. As animações acompanham a preferência de movimento reduzido do aparelho.
+
 - Buscar por título, autor ou ISBN na Open Library, consultar outras edições e cadastrar manualmente um livro com capa opcional.
 - Organizar por status e tags, montar a lista do ano e registrar os dias em que realmente houve leitura.
 - Editar título, autoria e capa pela ficha, acompanhar o progresso em páginas ou percentual e retomar uma leitura abandonada.

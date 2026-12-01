@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trophy } from 'lucide-react'
 import type { Book } from '@contracts/contracts'
 import type { Competition, CompetitionRound } from '@contracts/competition'
 import { BookCover } from '@/components/books/BookCover'
@@ -82,7 +83,11 @@ export function CompetitionPanel({ books, api, challenge, onStarted }: Props) {
         <button className="jr-primary" disabled={busy || selection.length !== 22 || (!challenge && !name.trim())}>Sortear chave</button>
       </form> : <>
         <h2>{tournament.name}</h2>
-        {champion && <p className="an-winner" role="status">Campeão · {champion.title}</p>}
+        {champion && <div className="an-winner an-champion" role="status">
+          <Trophy aria-hidden="true" size={25}/>
+          <span className="an-cover" aria-hidden="true"><BookCover title={champion.title} coverUrl={champion.coverUrl}/></span>
+          <div><span>Campeão · </span><strong>{champion.title}</strong></div>
+        </div>}
         {tournament.slots.map((id, index) => id === null && <label key={index}>Repor participante da vaga {index + 1}
           <select value="" disabled={busy} onChange={e => void change(() => api.replaceSlot(tournament, index, e.target.value))}>
             <option value="">Escolha um livro da estante</option>

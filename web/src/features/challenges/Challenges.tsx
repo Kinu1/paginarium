@@ -8,6 +8,7 @@ import type { ChallengesApi } from './challengesApi'
 import { ChallengeEditor, formatNames, itemName } from './ChallengeEditor'
 import { BookCover } from '@/components/books/BookCover'
 import './community.css'
+import './lunar-challenges.css'
 
 type Tab = 'mine' | 'community' | 'create'
 type Props = { books: Book[]; journal: Journal; api: ChallengesApi | null; onAccount: () => void }
@@ -65,7 +66,7 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
     else delete progress[key]
     void save(gateway => gateway.update(current, current.rules, progress))
   }
-  return <section className="annual community"><nav className="an-tabs" aria-label="Área de desafios">
+  return <section className="annual community lunar-challenges"><nav className="an-tabs" aria-label="Área de desafios">
     {([['mine','Meus desafios'],['community','Comunidade'],['create','Criar desafio']] as const).map(([id, text]) =>
       <button key={id} disabled={busy} aria-pressed={tab === id} onClick={() => navigate(id)}>{text}</button>)}
   </nav>
@@ -105,7 +106,7 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
           : <div className={'challenge-progress format-' + current.rules.format}>{current.rules.items.map((item, i) => {
             const value = current.progress[item.key] ?? ''
             const book = books.find(b => b.id === value)
-            return <div className="challenge-progress-item" key={item.key}><small>{itemName(current.rules.format, item.key, i)}</small>
+            return <div className={'challenge-progress-item' + (value ? ' is-complete' : '')} key={item.key}><small>{itemName(current.rules.format, item.key, i)}</small>
               <label>{item.label}<select value={value} disabled={busy} onChange={e => setItem(item.key, e.target.value)}>
                 <option value="">Pendente</option><option value="*">Concluído</option>
                 {books.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}

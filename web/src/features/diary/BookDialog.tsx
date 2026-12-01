@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BookOpen, Pencil, Trash2, X } from 'lucide-react'
 import type { Book, Reading } from '@contracts/contracts'
 import { ReadingEditor } from './ReadingEditor'
 import { clearDraft, draftKey, readDraft, recoverDraft, saveDraft } from './draft'
@@ -7,6 +8,7 @@ import { statusLabels } from '@/journal/readingLabels'
 import { readingProblem } from '@/journal/reading'
 import { BookCover } from '@/components/books/BookCover'
 import { BookManagement, type DeleteBook, type EditBook } from './BookManagement'
+import './reading-sheet.css'
 
 interface Props {
   book: Book
@@ -22,6 +24,7 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
   const key = draftKey(ownerKey, book.id)
   const [draft] = useState(() => readDraft(key, book.id))
   const [outdated, setOutdated] = useState(Boolean(draft && draft.base.revision !== book.revision))
+  const [turnOnOpen] = useState(!outdated)
   const [base, setBase] = useState(book)
   const [value, setValue] = useState(() => draft && !outdated ? draft.book : book)
   const [selectedId, setSelectedId] = useState(initialReadingId ?? draft?.readingId ?? value.readings.at(-1)?.id ?? '')
@@ -120,15 +123,15 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
       setBusy(false)
     }
   }
-  return <dialog className="jr-dialog" ref={dialog} aria-labelledby="jr-book-title"
+  return <dialog className={'jr-dialog lunar-book' + (turnOnOpen ? ' lunar-book-opening' : '')} ref={dialog} aria-labelledby="jr-book-title"
     onCancel={event => { event.preventDefault(); if (!busy) { if(panel === 'reading') onClose(); else backToReading() } }}>
     {panel !== 'reading' ? <BookManagement book={base} action={panel} busy={busy} setBusy={setBusy} onEdit={editMetadata}
       onDelete={deleteBook} onBack={backToReading}/> :
-    <form className="jr-sheet" onSubmit={event => { event.preventDefault(); void save() }}>
-      <header className="jr-book-head">
+    <form className="jr-sheet lunar-reading-sheet" onSubmit={event => { event.preventDefault(); void save() }}>
+      <header className="jr-book-head lunar-book-heading">
         <div className="jr-head-art" aria-hidden="true"><BookCover title={value.title} coverUrl={value.coverUrl}/></div>
-        <div><p>Ficha do livro</p><h2 id="jr-book-title">{value.title}</h2><span>{value.author}</span></div>
-        <button className="jr-close" type="button" aria-label="Fechar ficha" disabled={busy} onClick={onClose}>×</button>
+        <div className="lunar-book-name"><p><BookOpen size={16} aria-hidden="true" />Ficha do livro</p><h2 id="jr-book-title">{value.title}</h2><span>{value.author}</span></div>
+        <button className="jr-close" type="button" aria-label="Fechar ficha" disabled={busy} onClick={onClose}><X size={19} aria-hidden="true" /></button>
       </header>
       <div className="jr-body">
         {outdated && draft && <section className="jr-conflict" aria-label="Recuperação do rascunho">
@@ -142,9 +145,9 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
         </section>}
         <fieldset className="jr-fields" disabled={busy || outdated}>
           <legend className="jr-sr">Organização e leitura</legend>
-          <div className="book-actions">
-            <button type="button" ref={manageTrigger} onClick={()=>setPanel('edit')}>Editar livro</button>
-            <button type="button" onClick={()=>setPanel('delete')}>Excluir livro</button>
+          <div className="book-actions lunar-book-actions">
+            <button type="button" ref={manageTrigger} onClick={()=>setPanel('edit')}><Pencil size={14} aria-hidden="true"/>Editar livro</button>
+            <button type="button" onClick={()=>setPanel('delete')}><Trash2 size={14} aria-hidden="true"/>Excluir livro</button>
           </div>
           <div className="jr-two">
             <label>Situação na estante<select value={value.status} onChange={event => changeStatus(event.target.value as Book['status'])}>
