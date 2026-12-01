@@ -41,6 +41,21 @@ test("valida a atualização de leituras antigas com o progresso da revisão cor
   const saved = await save({ currentPage: 45 });
   assert.equal(saved.readings[0].progressPercent, 75);
   assert.equal(saved.readings[0].started, progress.started);
+  const ebook = await save({
+    format: "ebook",
+    currentPage: null,
+    totalPages: null,
+    progressPercent: 42.5,
+  });
+  assert.equal(ebook.readings[0].currentPage, null);
+  assert.equal(ebook.readings[0].totalPages, null);
+  assert.equal(ebook.readings[0].progressPercent, 42.5);
+  const paginated = await save({
+    format: "ebook",
+    currentPage: 30,
+    progressPercent: 99,
+  });
+  assert.equal(paginated.readings[0].progressPercent, 50);
   assert.equal((await save({ started: null })).readings[0].started, null);
   await assert.rejects(save({ totalPages: 20 }), (e) => e.kind === "invalid");
   await assert.rejects(

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Reading } from '@contracts/contracts'
 import { formats } from '@/journal/readingLabels'
-import { pageProgress } from '@/journal/reading'
+import { hasReadingPages, pageProgress } from '@/journal/reading'
 import { Calendar } from './Calendar'
 import { MoonRating } from './MoonRating'
 import { dateKey } from './model'
@@ -11,12 +11,41 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
   const [month, setMonth] = useState(() => (reading.finished || reading.days.at(-1) || today).slice(0, 7))
   const [calendarShown, setCalendarShown] = useState(false)
   const [monthOnly, setMonthOnly] = useState(reading.finished?.length === 7)
+  const [emptyEbookMode, setEmptyEbookMode] = useState<'pages' | 'percentage'>('pages')
+  const ebookMode = hasReadingPages(reading) ? 'pages' : reading.progressPercent !== null ? 'percentage' : emptyEbookMode
+  const directProgress = reading.format === 'audio' || (reading.format === 'ebook' && ebookMode === 'percentage')
+  const progress = reading.progressPercent
   const days = new Set(reading.days)
   const isComplete = reading.finished !== null
   const finishLimit = reading.finished?.length === 7
     ? dateKey(new Date(Number(reading.finished.slice(0, 4)), Number(reading.finished.slice(5)), 0))
     : reading.finished
   const latestDay = finishLimit && finishLimit < today ? finishLimit : today
+  function changeFormat(format: Reading['format']) {
+    setEmptyEbookMode('pages')
+    const keepPages = format !== 'audio' && !directProgress
+    const keepPercentage = format === 'ebook' && directProgress
+    update({
+      format,
+      currentPage: keepPages ? reading.currentPage : null,
+      totalPages: keepPages ? reading.totalPages : null,
+      progressPercent: keepPages || keepPercentage ? reading.progressPercent : null,
+    })
+  }
+
+  function changeEbookMode(mode: 'pages' | 'percentage') {
+    setEmptyEbookMode(mode)
+    update({
+      currentPage: null,
+      totalPages: null,
+      progressPercent: mode === 'percentage' ? reading.progressPercent : null,
+    })
+  }
+
+  function changePercentage(value: number | null) {
+    if (reading.format === 'ebook') setEmptyEbookMode('percentage')
+    update({ progressPercent: value })
+  }
   function toggleDay(day: string) {
     if (days.has(day)) days.delete(day)
     else days.add(day)
@@ -31,11 +60,7 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
   }
   return <div className="jr-reading">
     <div className="jr-two">
-      <label>Formato da leitura<select value={reading.format} onChange={e => {
-        const format = e.target.value as Reading['format']
-        update(format === 'audio' || reading.format === 'audio' ?
-          {format, currentPage:null, totalPages:null, progressPercent:null} : {format})
-      }}>
+      <label>Formato da leitura<select value={reading.format} onChange={e => changeFormat(e.target.value as Reading['format'])}>
         {Object.entries(formats).map(([key, text]) => <option value={key} key={key}>{text}</option>)}
       </select></label>
       <div className="jr-field"><span>Dias de leitura</span>
@@ -47,11 +72,18 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
     </div>
     <label>Data de início<input type="date" min="1000-01-01" max={latestDay} value={reading.started ?? ''}
       onChange={e=>update({started:e.target.value || null})}/></label>
-    {reading.format === 'audio' ?
-      <label>Progresso do audiobook (%)<input type="number" min={0} max={100} step={1} value={reading.progressPercent ?? ''}
-        onChange={e=>update({progressPercent:e.target.value === '' ? null : e.target.valueAsNumber})}/></label> :
-      <div className="jr-progress">
-        <div className="jr-two">
+    <div className="jr-progress">
+      {reading.format === 'ebook' && <label>Como registrar o progresso
+        <select value={ebookMode} onChange={e => changeEbookMode(e.target.value as typeof ebookMode)}>
+          <option value="pages">Por páginas</option>
+          <option value="percentage">Por porcentagem</option>
+        </select>
+      </label>}
+      {directProgress ?
+        <label>{reading.format === 'audio' ? 'Progresso do audiobook (%)' : 'Progresso do e-book (%)'}
+          <input type="number" min={0} max={100} step={reading.format === 'audio' ? 1 : 'any'} value={progress ?? ''}
+            onChange={e => changePercentage(e.target.value === '' ? null : e.target.valueAsNumber)} />
+        </label> : <div className="jr-two">
           <label>Página atual<input type="number" min={0} max={reading.totalPages ?? undefined} value={reading.currentPage ?? ''} onChange={e=>{
             const currentPage = e.target.value === '' ? null : e.target.valueAsNumber
             update({currentPage, progressPercent:pageProgress(currentPage,reading.totalPages)})
@@ -60,9 +92,11 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
             const totalPages = e.target.value === '' ? null : e.target.valueAsNumber
             update({totalPages, progressPercent:pageProgress(reading.currentPage,totalPages)})
           }}/></label>
-        </div>
-        {reading.progressPercent != null && <p aria-live="polite">Progresso da leitura · {reading.progressPercent}%</p>}
-      </div>}
+        </div>}
+      {progress !== null && progress >= 0 && progress <= 100 && <p aria-live="polite">
+        Progresso da leitura · {progress.toLocaleString('pt-BR')}%
+      </p>}
+    </div>
     {calendarShown && <Calendar month={month} onMonth={setMonth} selected={days} onDay={toggleDay}
       latestDay={latestDay} />}
     {isComplete && <div className="jr-completion">

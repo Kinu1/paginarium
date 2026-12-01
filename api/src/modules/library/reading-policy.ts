@@ -92,7 +92,10 @@ export function completeReadings(
     const data = { ...previous.get(entry.id), ...entry };
     const issue = readingIssues(data)[0];
     if (issue) throw new DomainError("invalid", issue.message);
-    const pages = data.format !== "audio";
+    const pages =
+      data.format === "physical" ||
+      (data.format === "ebook" &&
+        (data.currentPage != null || data.totalPages != null));
     const currentPage = pages ? (data.currentPage ?? null) : null;
     const totalPages = pages ? (data.totalPages ?? null) : null;
     const progressPercent = pages
