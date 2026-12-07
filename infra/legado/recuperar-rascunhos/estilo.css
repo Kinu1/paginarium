@@ -1,0 +1,30 @@
+:root {
+  background: #faf8f2;
+  color: #172b3a;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+main {
+  width: min(26rem, calc(100% - 3rem));
+  margin: 9vh auto;
+}
+
+h1 {
+  font: 2.5rem/1.1 Georgia, serif;
+}
+
+button {
+  background: #142b3b;
+  color: #fff9e9;
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  display: block;
+  margin-top: 1rem;
+}

@@ -4,11 +4,11 @@ import {
   ExecutionContext,
   Injectable,
   SetMetadata,
+  ForbiddenException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
+import { AuthSessions } from "./auth-sessions.js";
 
 export const Public = () => SetMetadata("publicRoute", true);
 export const Owner = createParamDecorator(
@@ -18,7 +18,10 @@ export const Owner = createParamDecorator(
 
 @Injectable()
 export class FirebaseGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly sessions: AuthSessions,
+  ) {}
 
   async canActivate(ctx: ExecutionContext) {
     if (
@@ -29,23 +32,15 @@ export class FirebaseGuard implements CanActivate {
     )
       return true;
     const req = ctx.switchToHttp().getRequest();
-    const match = /^Bearer (\S+)$/.exec(req.headers.authorization ?? "");
-    if (!match)
-      throw new UnauthorizedException(
-        "Entre na sua conta para acessar o diário.",
+    const { user } = await this.sessions.required(req.headers);
+    const expectedAccount = req.headers["x-paginarium-account"];
+    if (expectedAccount !== undefined && expectedAccount !== user.uid)
+      throw new UnauthorizedException("A sessão mudou. Reabra sua estante.");
+    if (!user.emailVerified)
+      throw new ForbiddenException(
+        "Confirme seu e-mail para acessar o diário.",
       );
-    const app =
-      getApps().find((app) => app.name === "paginarium") ??
-      initializeApp(
-        { projectId: process.env.FIREBASE_PROJECT_ID },
-        "paginarium",
-      );
-    try {
-      const token = await getAuth(app).verifyIdToken(match[1]);
-      req.owner = token.uid;
-      return true;
-    } catch {
-      throw new UnauthorizedException("Sessão inválida. Entre novamente.");
-    }
+    req.owner = user.uid;
+    return true;
   }
 }

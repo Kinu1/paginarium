@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { parse, parseId } from "../dist/platform/http/validation.js";
 import { configuration } from "../dist/platform/config.js";
+import { runtimeDatabaseUrl } from "../dist/platform/database/connection.js";
 import { searchResults } from "../dist/modules/catalog/open-library.catalog.js";
 import {
   createBook,
@@ -133,7 +134,7 @@ test("configuração de produção exige origens HTTPS e desativa o emulador", (
     DATABASE_URL: "postgres://localhost/db",
     FIREBASE_PROJECT_ID: "paginarium",
     NODE_ENV: "production",
-    WEB_ORIGIN: "https://paginarium.example",
+    APP_ORIGIN: "https://paginarium.example",
   };
   assert.equal(configuration(production).port, 3000);
   assert.throws(() =>
@@ -142,7 +143,9 @@ test("configuração de produção exige origens HTTPS e desativa o emulador", (
       FIREBASE_AUTH_EMULATOR_HOST: "localhost:9099",
     }),
   );
-  assert.throws(() => configuration({ ...production, WEB_ORIGIN: "*" }));
+  assert.throws(() => configuration({ ...production, APP_ORIGIN: "*" }));
+  assert.throws(() => configuration({ ...production, APP_ORIGIN: "http://paginarium.example" }));
+  assert.throws(() => configuration({ ...production, APP_ORIGIN: "https://paginarium.example/api" }));
   const local = {
     ...production,
     NODE_ENV: "development",
@@ -154,4 +157,26 @@ test("configuração de produção exige origens HTTPS e desativa o emulador", (
     configuration({ ...local, FIREBASE_PROJECT_ID: "conta-real" }),
   );
   assert.throws(() => configuration({ ...local, NODE_ENV: "production" }));
+});
+
+test("a conexão de produção exige TLS verificado e a role de execução", () => {
+  const database = "postgresql://paginarium_runtime:senha@pg.example.com/diario";
+  const production = { NODE_ENV: "production" };
+  assert.equal(
+    runtimeDatabaseUrl({ ...production, DATABASE_URL: `${database}?sslmode=verify-full` }),
+    `${database}?sslmode=verify-full`,
+  );
+  for (const mode of ["", "?sslmode=require", "?sslmode=verify-full&sslmode=disable"]) {
+    assert.throws(() => runtimeDatabaseUrl({ ...production, DATABASE_URL: `${database}${mode}` }), /verify-full/);
+  }
+  assert.throws(() => runtimeDatabaseUrl({
+    ...production, DATABASE_URL: `${database}?sslmode=verify-full&user=proprietario`,
+  }), /paginarium_runtime/);
+  assert.throws(() => runtimeDatabaseUrl({
+    ...production, DATABASE_URL: database.replace("paginarium_runtime", "proprietario") + "?sslmode=verify-full",
+  }), /paginarium_runtime/);
+  assert.throws(() => runtimeDatabaseUrl({
+    ...production, DATABASE_URL: `${database}?sslmode=verify-full`, NODE_TLS_REJECT_UNAUTHORIZED: "0",
+  }), /verify-full/);
+  assert.doesNotThrow(() => runtimeDatabaseUrl({ DATABASE_URL: "postgresql://teste:teste@localhost/diario" }));
 });

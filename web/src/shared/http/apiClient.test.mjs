@@ -5,12 +5,9 @@ import { ConflictError } from '../ConflictError.ts'
 import { createHttpJournal } from '../../journal/adapters/httpJournal.ts'
 import { createChallengesApi } from '../../features/challenges/challengesApi.ts'
 
-test('livros e desafios usam a mesma base e pedem uma credencial atual a cada requisição', async () => {
-  let credential = 0
+test('livros e desafios usam a API da mesma origem e a sessão do navegador', async () => {
   const requests = []
   const api = createApiClient(
-    'https://example.test/api/',
-    async () => 'leitor-' + ++credential,
     async (url, init) => {
       requests.push({ url, ...init })
       return Response.json([])
@@ -20,12 +17,9 @@ test('livros e desafios usam a mesma base e pedem uma credencial atual a cada re
   await createChallengesApi(api).listMine()
   assert.deepEqual(
     requests.map((r) => r.url),
-    ['https://example.test/api/books', 'https://example.test/api/challenges/mine'],
+    ['/api/books', '/api/challenges/mine'],
   )
-  assert.deepEqual(
-    requests.map((r) => r.headers.get('Authorization')),
-    ['Bearer leitor-1', 'Bearer leitor-2'],
-  )
+  assert.ok(requests.every((r) => r.credentials === 'same-origin' && !r.headers.has('Authorization')))
   assert.ok(requests.every((r) => r.redirect === 'error' && !r.headers.has('Content-Type') && r.signal))
 })
 
@@ -33,8 +27,6 @@ test('preserva o contrato JSON, multipart, revisão e exclusão com resposta vaz
   const book = { id: 'b', revision: 3, coverUrl: '/books/b/cover', title: 'Livro', author: 'Autoria' }
   const requests = []
   const api = createApiClient(
-    '/api',
-    async () => 'leitor',
     async (url, init) => {
       requests.push({ url, ...init })
       return init.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(book)
@@ -58,8 +50,6 @@ test('encaminha o cancelamento da capa e distingue o conflito de revisão das de
   const controller = new AbortController()
   const journal = createHttpJournal(
     createApiClient(
-      '/api',
-      async () => 'leitor',
       async (url, init) => {
         if (url === '/api/books/b/cover?v=4') {
           assert.equal(init.signal, controller.signal)

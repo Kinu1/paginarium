@@ -4,13 +4,10 @@ export function configuration(env: NodeJS.ProcessEnv = process.env) {
     throw new Error("Configure FIREBASE_PROJECT_ID e DATABASE_URL.");
   const production = env.NODE_ENV === "production";
   const emulator = env.FIREBASE_AUTH_EMULATOR_HOST;
-  const composeEmulator =
-    emulator === "auth:9099" &&
-    env.NODE_ENV === "development" &&
-    projectId.startsWith("demo-");
+  const composeEmulator = emulator === "auth:9099" && env.NODE_ENV === "development";
   if (
     emulator &&
-    (production ||
+    (production || !projectId.startsWith("demo-") ||
       (!composeEmulator &&
         !/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(emulator)))
   ) {
@@ -18,31 +15,16 @@ export function configuration(env: NodeJS.ProcessEnv = process.env) {
       "O emulador de autenticação só pode ser usado localmente, fora de produção.",
     );
   }
-  const origins = (
-    env.WEB_ORIGIN || (production ? "" : "http://localhost:5173")
-  )
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const appOrigin = env.APP_ORIGIN?.trim() || (production ? "" : "http://localhost:5173");
+  const origin = URL.parse(appOrigin);
   if (
-    !origins.length ||
-    origins.some((origin) => {
-      try {
-        const u = new URL(origin);
-        return (
-          u.origin !== origin ||
-          (production
-            ? u.protocol !== "https:"
-            : !["http:", "https:"].includes(u.protocol))
-        );
-      } catch {
-        return true;
-      }
-    })
-  )
-    throw new Error("Configure WEB_ORIGIN com as origens permitidas.");
+    !origin || origin.origin !== appOrigin ||
+    (origin.protocol !== "https:" && (production || origin.protocol !== "http:"))
+  ) {
+    throw new Error("Configure APP_ORIGIN com a origem exata do Paginarium.");
+  }
   const port = Number(env.PORT || 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error("PORT inválida.");
-  return { projectId, databaseUrl: env.DATABASE_URL, origins, port };
+  return { projectId, appOrigin, production, port };
 }

@@ -1,25 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
-
-const emulator = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-local';
-const api = 'http://localhost:3000/api';
-async function account(request:APIRequestContext) {
-  const email = 'leitor-' + randomUUID() + '@example.test';
-  const password = randomUUID();
-  const response = await request.post(emulator, {data:{email,password,returnSecureToken:true}});
-  expect(response.ok()).toBeTruthy();
-  return {email,password,idToken:(await response.json()).idToken as string};
-}
-async function login(page:Page, user:{email:string;password:string}) {
-  await page.goto('/');
-  await page.getByRole('button',{name:'Entrar na minha conta',exact:true}).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('E-mail',{exact:true}).fill(user.email);
-  await dialog.getByLabel('Senha',{exact:true}).fill(user.password);
-  await dialog.getByRole('button',{name:'Entrar',exact:true}).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Gerenciar conta',exact:true})).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { api, entrar as login, leitor as account } from './helpers/leitor';
 
 test('salva no PostgreSQL, recupera o rascunho offline e sincroniza com um segundo aparelho',async({page,browser,request})=>{
   const user = await account(request);
@@ -71,7 +51,7 @@ test('salva no PostgreSQL, recupera o rascunho offline e sincroniza com um segun
     await expect(mobile.getByLabel('4,75 de 5 luas',{exact:true})).toBeVisible();
   } finally {await phone.close();}
   const other = await account(request);
-  const list=await request.get(api+'/books',{headers:{Authorization:'Bearer '+other.idToken}});
+  const list=await request.get(api+'/books',{headers:other.headers});
   expect(await list.json()).toEqual([]);
 });
 

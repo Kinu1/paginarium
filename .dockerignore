@@ -12,3 +12,4 @@
 .qa
 .firebase
 artifacts
+**/*.dump

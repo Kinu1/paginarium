@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { randomUUID } from 'node:crypto'
+import { entrar, leitor } from './helpers/leitor'
 
 const image = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9L0AAAAASUVORK5CYII=',
@@ -41,23 +41,8 @@ test('comprime um PNG grande antes de disponibilizar o envio da capa', async ({p
 for (const scope of ['demonstração', 'conta privada'] as const) {
   test('edita capa, retoma o progresso e exclui o livro na ' + scope, async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
-    if (scope === 'conta privada') {
-      const email = randomUUID() + '@example.test'
-      const password = randomUUID()
-      const created = await request.post(
-        'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-local',
-        {
-          data: { email, password, returnSecureToken: true },
-        },
-      )
-      expect(created.ok()).toBeTruthy()
-      await page.getByRole('button', { name: 'Entrar na minha conta', exact: true }).click()
-      await page.getByLabel('E-mail', { exact: true }).fill(email)
-      await page.getByLabel('Senha', { exact: true }).fill(password)
-      await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Gerenciar conta', exact: true })).toBeVisible()
-    }
+    if (scope === 'conta privada') await entrar(page, await leitor(request))
+    else await page.goto('/')
     await page.getByRole('button', { name: 'Adicionar livro', exact: true }).click()
     await page.getByRole('button', { name: 'Adicionar manualmente' }).click()
     let dialog = page.getByRole('dialog')

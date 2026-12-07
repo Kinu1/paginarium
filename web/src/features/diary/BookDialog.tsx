@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Pencil, Trash2, X } from 'lucide-react'
 import type { Book, Reading } from '@contracts/contracts'
 import { ReadingEditor } from './ReadingEditor'
-import { clearDraft, draftKey, readDraft, recoverDraft, saveDraft } from './draft'
+import { clearDraft, draftKey, recoverDraft } from './draft'
+import type { DraftVersion } from '@contracts/drafts'
+import type { DraftsApi } from './draftApi'
+import { DraftSync } from './draftSync'
 import { formattedDate, setStatus } from './model'
 import { statusLabels } from '@/journal/readingLabels'
 import { readingProblem } from '@/journal/reading'
@@ -13,6 +16,7 @@ import './reading-sheet.css'
 interface Props {
   book: Book
   ownerKey: string
+  drafts?: DraftsApi | null
   initialReadingId?: string
   onClose: () => void
   onSave: (book: Book) => Promise<Book>
@@ -20,13 +24,19 @@ interface Props {
   onDelete: DeleteBook
 }
 
-export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, onEdit, onDelete }: Props) {
+function restoreFields(saved: Book, draft: Book): Book {
+  return { ...saved, status: draft.status, plannedYears: draft.plannedYears, tags: draft.tags, readings: draft.readings }
+}
+
+export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, onClose, onSave, onEdit, onDelete }: Props) {
   const key = draftKey(ownerKey, book.id)
-  const [draft] = useState(() => readDraft(key, book.id))
+  const [sync] = useState(() => new DraftSync(key, book.id, drafts))
+  const [draft, setDraft] = useState(sync.local.draft)
+  const [cloudConflict, setCloudConflict] = useState<DraftVersion | null>(null)
   const [outdated, setOutdated] = useState(Boolean(draft && draft.base.revision !== book.revision))
   const [turnOnOpen] = useState(!outdated)
   const [base, setBase] = useState(book)
-  const [value, setValue] = useState(() => draft && !outdated ? draft.book : book)
+  const [value, setValue] = useState(() => draft && !outdated ? restoreFields(book, draft.book) : book)
   const [selectedId, setSelectedId] = useState(initialReadingId ?? draft?.readingId ?? value.readings.at(-1)?.id ?? '')
   const [tag, setTag] = useState('')
   const [planYear, setPlanYear] = useState(() => String(new Date().getFullYear()))
@@ -36,7 +46,27 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
   const [error, setError] = useState('')
   const [message, setMessage] = useState(draft && !outdated ? 'Rascunho recuperado neste aparelho.' : '')
   const dialog = useRef<HTMLDialogElement>(null)
+  const currentBook = useRef(book)
+  currentBook.current = book
   const selected = value.readings.find(r => r.id === selectedId) ?? value.readings.at(-1)
+  useEffect(() => {
+    sync.start(event => {
+      if (event.kind === 'notice') { setMessage(event.message); return }
+      if (event.kind === 'conflict') { setCloudConflict(event.version); return }
+      const incoming = event.draft
+      const saved = currentBook.current
+      const stale = Boolean(incoming && incoming.base.revision !== saved.revision)
+      setDraft(incoming)
+      setBase(saved)
+      setOutdated(stale)
+      setValue(incoming && !stale ? restoreFields(saved, incoming.book) : saved)
+      setSelectedId(initialReadingId ?? incoming?.readingId ?? saved.readings.at(-1)?.id ?? '')
+      setMessage(incoming ? 'Rascunho recuperado para revisão.' : 'Ficha atual carregada.')
+    })
+    const online = () => { void sync.flush() }
+    window.addEventListener('online', online)
+    return () => { window.removeEventListener('online', online); sync.stop() }
+  }, [sync, initialReadingId])
   useEffect(() => {
     const element = dialog.current!
     const previous = document.activeElement
@@ -52,7 +82,9 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
   function edit(next: Book, id = selected?.id ?? '', original = base) {
     setValue(next)
     setError('')
-    const stored = saveDraft(key, {base:original, book:next, readingId:id})
+    const nextDraft = {base:original, book:next, readingId:id}
+    setDraft(nextDraft)
+    const stored = sync.change(nextDraft)
     setMessage(stored ? 'Rascunho salvo neste aparelho.' : 'Armazenamento local indisponível. Mantenha a ficha aberta até salvar.')
   }
   function backToReading() {
@@ -70,7 +102,12 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
   }
   const deleteBook:DeleteBook = async original => {
     await onDelete(original)
+    sync.stop()
     clearDraft(key)
+  }
+  async function close() {
+    await sync.beforeClose()
+    onClose()
   }
   function changeStatus(status: Book['status']) {
     const next = setStatus(value, status)
@@ -100,7 +137,7 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
     edit({ ...value, plannedYears: [...years].sort((a, b) => a - b) })
   }
   async function save() {
-    if (busy || outdated) return
+    if (busy || outdated || cloudConflict) return
     const validation = value.readings.map(readingProblem).find(Boolean)
     if (validation) { setError(validation); return }
     if (value.readings.some(r => r.review.length > 30000)) {
@@ -116,34 +153,44 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
     setError('')
     try {
       await onSave(value)
-      clearDraft(key)
-      onClose()
+      sync.change(null)
+      await close()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível salvar. Tente novamente.')
       setBusy(false)
     }
   }
   return <dialog className={'jr-dialog lunar-book' + (turnOnOpen ? ' lunar-book-opening' : '')} ref={dialog} aria-labelledby="jr-book-title"
-    onCancel={event => { event.preventDefault(); if (!busy) { if(panel === 'reading') onClose(); else backToReading() } }}>
+    onCancel={event => { event.preventDefault(); if (!busy) { if(panel === 'reading') void close(); else backToReading() } }}>
     {panel !== 'reading' ? <BookManagement book={base} action={panel} busy={busy} setBusy={setBusy} onEdit={editMetadata}
       onDelete={deleteBook} onBack={backToReading}/> :
     <form className="jr-sheet lunar-reading-sheet" onSubmit={event => { event.preventDefault(); void save() }}>
       <header className="jr-book-head lunar-book-heading">
         <div className="jr-head-art" aria-hidden="true"><BookCover title={value.title} coverUrl={value.coverUrl}/></div>
         <div className="lunar-book-name"><p><BookOpen size={16} aria-hidden="true" />Ficha do livro</p><h2 id="jr-book-title">{value.title}</h2><span>{value.author}</span></div>
-        <button className="jr-close" type="button" aria-label="Fechar ficha" disabled={busy} onClick={onClose}><X size={19} aria-hidden="true" /></button>
+        <button className="jr-close" type="button" aria-label="Fechar ficha" disabled={busy} onClick={() => void close()}><X size={19} aria-hidden="true" /></button>
       </header>
       <div className="jr-body">
-        {outdated && draft && <section className="jr-conflict" aria-label="Recuperação do rascunho">
+        {cloudConflict && <section className="jr-conflict" aria-label="Versões do rascunho">
+          <h3>O rascunho mudou em outro acesso</h3>
+          <p>A versão deste aparelho está guardada. Escolha o texto que deseja revisar antes de salvar a ficha.</p>
+          {sync.local.draft && <button type="button" onClick={() => { setCloudConflict(null); sync.choose(true) }}>
+            {cloudConflict.draft ? 'Reunir as duas versões' : 'Recuperar o texto deste aparelho'}
+          </button>}
+          <button type="button" onClick={() => { setCloudConflict(null); sync.choose(false) }}>
+            {cloudConflict.draft ? 'Usar o rascunho da conta' : 'Usar a ficha salva'}
+          </button>
+        </section>}
+        {!cloudConflict && outdated && draft && <section className="jr-conflict" aria-label="Recuperação do rascunho">
           <h3>A ficha foi atualizada em outro acesso</h3>
           <p>Restaure os campos editados neste aparelho. Se a mesma leitura foi iniciada ou a resenha mudou nos dois acessos, os textos serão reunidos para você revisar antes de salvar.</p>
-          <button type="button" onClick={() => { setOutdated(false); edit(recoverDraft(draft, book), draft.readingId) }}>Restaurar meu rascunho</button>
+          <button type="button" onClick={() => { setOutdated(false); setBase(book); edit(recoverDraft(draft, book), draft.readingId, book) }}>Restaurar meu rascunho</button>
           <button type="button" onClick={() => {
-            setOutdated(false); clearDraft(key)
+            setOutdated(false); setDraft(null); setBase(book); setValue(book); sync.change(null)
             setMessage('Ficha atual carregada.')
           }}>Descartar o rascunho</button>
         </section>}
-        <fieldset className="jr-fields" disabled={busy || outdated}>
+        <fieldset className="jr-fields" disabled={busy || outdated || Boolean(cloudConflict)}>
           <legend className="jr-sr">Organização e leitura</legend>
           <div className="book-actions lunar-book-actions">
             <button type="button" ref={manageTrigger} onClick={()=>setPanel('edit')}><Pencil size={14} aria-hidden="true"/>Editar livro</button>
@@ -179,7 +226,7 @@ export function BookDialog({ book, ownerKey, initialReadingId, onClose, onSave, 
         </fieldset>
         {error && <p className="jr-error" role="alert">{error}</p>}
       </div>
-      <footer className="jr-footer"><span role="status">{message}</span><button className="jr-primary" disabled={busy || outdated}
+      <footer className="jr-footer"><span role="status">{message}</span><button className="jr-primary" disabled={busy || outdated || Boolean(cloudConflict)}
         type="submit">{busy ? 'Salvando…' : 'Salvar ficha'}</button></footer>
     </form>}
   </dialog>

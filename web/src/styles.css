@@ -909,3 +909,27 @@ h1:focus {
 .book-status.st-abandoned {
   color: #795641;
 }
+
+.email-action {
+  width: min(100% - 2rem, 28rem);
+  margin: 8vh auto;
+  padding: clamp(1rem, 5vw, 2rem);
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: #fffdf7;
+}
+
+.email-action h1 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.draft-migration {
+  display: grid;
+  gap: 0.65rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--line);
+}

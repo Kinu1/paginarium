@@ -19,6 +19,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: docker compose up -d --build --wait
       - run: npm run test:browser
+      - run: docker compose up -d --build --wait entrega
+      - run: node infra/testar-entrega.mjs
       - run: node infra/testar-restauracao.mjs
       - if: always()
-        run: docker compose down
+        run: docker compose --profile validacao down
