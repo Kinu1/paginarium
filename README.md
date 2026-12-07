@@ -18,7 +18,7 @@ docker compose up -d --build --wait
 
 Abra [o Paginarium local](http://localhost:5173). A primeira tela contém a estante de demonstração. Use **Entrar na minha conta** para criar uma conta de teste ou simular a entrada com Google. O emulador oficial permite experimentar o fluxo sem cadastrar serviços na nuvem. Links locais de verificação e recuperação por e-mail aparecem em `docker compose logs auth`.
 
-O Compose inicia quatro serviços. O site e a API usam as portas locais 5173 e 3000, a autenticação usa 9099, e o PostgreSQL permanece na rede interna. Os volumes guardam livros e contas entre inicializações. Para encerrar, use `docker compose down`. Para desenvolver com atualização dos fontes, use `docker compose watch`.
+O navegador acessa o site e a API pela porta 5173. O proxy do Vite encaminha `/api` ao NestJS pela rede interna do Compose. O PostgreSQL também fica nessa rede. A porta 9099 do emulador fica acessível apenas em loopback para testes. O serviço `migracao` prepara o banco local com uma credencial separada da usada pela API. Os volumes guardam livros e contas entre inicializações. Para encerrar, use `docker compose down`. Para desenvolver com atualização dos fontes, use `docker compose watch`.
 
 ## O que dá para fazer
 
@@ -27,7 +27,7 @@ O visual **Diário lunar** usa capas em destaque, papel marfim e detalhes em azu
 - Buscar por título, autor ou ISBN na Open Library, consultar outras edições e cadastrar manualmente um livro com capa opcional.
 - Organizar por status e tags, montar a lista do ano e registrar os dias em que realmente houve leitura.
 - Editar título, autoria e capa pela ficha, calcular o progresso pela página atual e pelo total ou informar o percentual do e-book ou audiobook. Leituras abandonadas podem ser retomadas.
-- Escrever resenhas com rascunho local, avaliar em passos de 0,25 lua, favoritar e iniciar releituras. Uma conclusão antiga pode registrar apenas mês e ano.
+- Escrever resenhas com rascunho, avaliar em passos de 0,25 lua, favoritar e iniciar releituras. Uma conclusão antiga pode registrar apenas mês e ano.
 - Explorar o histórico por período, formato, tags, nota e favoritos. No calendário, cada dia de atividade mostra os livros lidos.
 - Preencher bingo, desafios de A a Z e arco-íris, escolher favoritos mensais e comparar as capas nas rodadas do favorito anual.
 - Sortear uma competição com 22 livros da estante e votar nas capas até escolher um campeão.
@@ -35,7 +35,7 @@ O visual **Diário lunar** usa capas em destaque, papel marfim e detalhes em azu
 
 ## Como as partes se conectam
 
-O frontend React, Vite e TypeScript usa Tailwind CSS e componentes shadcn/ui. A conta real é autenticada pelo Firebase. A interface envia o token à API NestJS, que usa Prisma para persistir o diário no PostgreSQL. Alterações simultâneas usam controle de revisão. Os dados da demonstração e os rascunhos ficam no navegador.
+O frontend React, Vite e TypeScript usa Tailwind CSS e componentes shadcn/ui. A API NestJS integra a autenticação do Firebase e emite a sessão da conta em cookie `HttpOnly`. O NestJS é o ponto de acesso aos dados privados do diário e usa Prisma para persistir os registros no PostgreSQL. Alterações simultâneas usam controle de revisão. Os dados fictícios da demonstração ficam no navegador.
 
 | Pasta | Responsabilidade |
 | --- | --- |
@@ -61,14 +61,16 @@ npm --prefix api test
 npm --prefix web test
 npx playwright install chromium
 npm run test:browser
+docker compose up -d --build --wait entrega
+node infra/testar-entrega.mjs
 node infra/testar-restauracao.mjs
 ```
 
-Os testes de navegador usam contas fictícias no emulador. O teste de restauração aplica a migração real em um PostgreSQL descartável, restaura duas fichas e confere seus dados. Os workflows do GitHub repetem verificações de API, interface e integração em Linux.
+Os testes de navegador usam contas fictícias no emulador. Na porta 3001, o serviço `entrega` testa a mesma imagem Docker do Render com as dependências locais. O teste de restauração aplica a migração real em um PostgreSQL descartável, restaura duas fichas e confere seus dados. Use `docker compose --profile validacao down` para encerrar os serviços de verificação. Os workflows do GitHub repetem essas verificações em Linux.
 
 ## Beta e hospedagem
 
-O beta foi projetado para Firebase Hosting e Authentication no plano Spark, Neon Free e Render Free. A execução local usa apenas Docker. O roteiro de validação orienta o teste com dez livros e registra dificuldades com edições e capas. [Publicação do beta](docs/hospedagem.md) · [Roteiro com leitores](docs/beta.md)
+O beta usa Firebase Authentication no Spark, Neon Free para o PostgreSQL e Render Free para servir o site e a API na mesma origem. A execução local usa Docker e o emulador do Firebase. O roteiro de validação orienta o teste com dez livros e registra dificuldades com edições e capas. [Publicação do beta](docs/hospedagem.md) · [Roteiro com leitores](docs/beta.md)
 
 ## Fluxo de contribuição
 
