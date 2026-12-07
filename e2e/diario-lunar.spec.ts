@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { api, entrar, leitor } from './helpers/leitor'
+import { api, entrar, leitor, web } from './helpers/leitor'
 
 async function observeSounds(page: Page) {
   await page.addInitScript(() => {
@@ -81,7 +81,7 @@ test('respeita movimento reduzido e mantém as quatro abas acessíveis por toque
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
   try {
     const page = await context.newPage()
-    await page.goto('http://localhost:5173')
+    await page.goto(web)
     const nav = page.getByRole('navigation', { name: 'Navegação no celular' })
     for (const [tab, title] of [
       ['Lidos', 'Livros lidos'], ['Calendário', 'Dias de leitura'],

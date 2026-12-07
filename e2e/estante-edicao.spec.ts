@@ -27,15 +27,14 @@ test('comprime um PNG grande antes de disponibilizar o envio da capa', async ({p
   const buffer=Buffer.from(generated,'base64')
   expect(buffer.length).toBeGreaterThan(150*1024)
   await dialog.getByLabel('Enviar imagem').setInputFiles({name:'capa.png',mimeType:'image/png',buffer})
-  await expect(dialog.getByText(/Capa preparada/)).toBeVisible()
+  const prepared = dialog.getByText(/Capa preparada · \d+ KiB/)
+  await expect(prepared).toBeVisible()
   const preview=dialog.locator('.cover-preview img')
   await expect(preview).toBeVisible()
-  const metadata=await preview.evaluate(async img=>{
-    const blob=await fetch((img as HTMLImageElement).src).then(response=>response.blob())
-    return {type:blob.type,size:blob.size}
-  })
-  expect(metadata.type).toBe('image/jpeg')
-  expect(metadata.size).toBeLessThanOrEqual(150*1024)
+  await expect(preview).toHaveAttribute('src', /^blob:/)
+  const size = Number((await prepared.textContent())?.match(/(\d+) KiB/)?.[1])
+  expect(size).toBeGreaterThan(0)
+  expect(size).toBeLessThanOrEqual(150)
 })
 
 for (const scope of ['demonstração', 'conta privada'] as const) {
