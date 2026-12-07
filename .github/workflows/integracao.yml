@@ -1,4 +1,4 @@
-name: Integração com Docker
+name: CI/CD
 on:
   pull_request:
   push:
@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 jobs:
+  api:
+    uses: ./.github/workflows/api.yml
+  interface:
+    uses: ./.github/workflows/interface.yml
   navegador:
     runs-on: ubuntu-latest
     timeout-minutes: 22
@@ -24,3 +28,69 @@ jobs:
       - run: node infra/testar-restauracao.mjs
       - if: always()
         run: docker compose --profile validacao down
+  homologacao:
+    name: Publicar homologação no Render
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.HOMOLOGACAO_AUTOMATICA != 'false'
+    needs: [api, interface, navegador]
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    environment:
+      name: homologacao
+      url: https://paginarium-beta.onrender.com
+    concurrency:
+      group: paginarium-homologacao
+      cancel-in-progress: false
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Publicar e conferir a revisão validada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISAO: ${{ github.sha }}
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          atual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$atual" != "$REVISAO" ]; then
+            echo 'A main avançou. A nova revisão será tratada pela própria execução.'
+            exit 0
+          fi
+          node --input-type=module <<'NODE'
+          import { setTimeout as wait } from 'node:timers/promises'
+          const sha = process.env.REVISAO
+          const hook = URL.parse(process.env.RENDER_DEPLOY_HOOK)
+          if (!/^[a-f0-9]{40}$/.test(sha) || hook?.origin !== 'https://api.render.com' ||
+              hook.pathname !== '/deploy/srv-dcbhl7jrjlhs73c3jqj0' || !hook.searchParams.get('key')) {
+            throw new Error('Confira o secret RENDER_DEPLOY_HOOK do serviço de homologação.')
+          }
+          hook.searchParams.set('ref', sha)
+          const health = 'https://paginarium-beta.onrender.com/api/health'
+          async function currentRevision() {
+            try {
+              const response = await fetch(health, { redirect: 'error', signal: AbortSignal.timeout(12000) })
+              return response.ok ? response.headers.get('x-paginarium-revision') : null
+            } catch {
+              return null
+            }
+          }
+          if (await currentRevision() === sha) {
+            console.log('A revisão validada já está disponível.')
+            process.exit(0)
+          }
+          const response = await fetch(hook, {
+            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
+          }).catch(() => null)
+          if (response?.status !== 200 && response?.status !== 202) {
+            throw new Error('O Render não aceitou o deploy (HTTP ' + (response?.status ?? 'indisponível') + ').')
+          }
+          console.log('Deploy solicitado ao Render. Aguardando a revisão ' + sha + '.')
+          const deadline = Date.now() + 18 * 60_000
+          while (Date.now() < deadline) {
+            await wait(12000)
+            if (await currentRevision() === sha) {
+              console.log('A revisão validada está disponível no Render.')
+              process.exit(0)
+            }
+          }
+          throw new Error('A revisão validada não respondeu no tempo esperado. Confira o deploy no Render.')
+          NODE

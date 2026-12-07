@@ -1,10 +1,6 @@
 name: Verificação da API
 on:
-  push:
-    branches: [main]
-    paths: ['api/**', 'shared/**', 'infra/postgres-runtime*.sql', '.github/workflows/api.yml']
-  pull_request:
-    paths: ['api/**', 'shared/**', 'infra/postgres-runtime*.sql', '.github/workflows/api.yml']
+  workflow_call:
 permissions:
   contents: read
 jobs:
