@@ -1,24 +1,75 @@
 import type { Book, Reading } from '@contracts/contracts'
+import type { Draft } from '@contracts/drafts'
 import { hasReadingPages, withReadingDefaults, pageProgress } from '../../journal/reading.ts'
+export type { Draft } from '@contracts/drafts'
 
-export interface Draft {
-  base: Book
-  book: Book
-  readingId: string
+export interface StoredDraft {
+  draft: Draft | null
+  revision: number | null
+  pending: boolean
 }
 
 export function draftKey(owner: string, bookId: string) {
   return 'paginarium:rascunho:' + encodeURIComponent(owner) + ':' + encodeURIComponent(bookId)
 }
 
-export function readDraft(key: string, bookId: string): Draft | null {
+const object = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+const textOrNull = (value: unknown) => value == null || typeof value === 'string'
+const numberOrNull = (value: unknown) => value == null || (typeof value === 'number' && Number.isFinite(value))
+const strings = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === 'string')
+function snapshot(value: unknown, bookId: string): value is Book {
+  return object(value) && value.id === bookId && Number.isInteger(value.revision) && Number(value.revision) >= 1 &&
+    typeof value.title === 'string' && typeof value.author === 'string' && textOrNull(value.coverUrl) &&
+    textOrNull(value.workKey) && textOrNull(value.editionKey) &&
+    ['want', 'reading', 'rereading', 'read', 'abandoned'].includes(String(value.status)) &&
+    strings(value.tags) && Array.isArray(value.plannedYears) && value.plannedYears.every(Number.isInteger) &&
+    Array.isArray(value.readings) && value.readings.every(r => object(r) && typeof r.id === 'string' &&
+      ['physical', 'ebook', 'audio'].includes(String(r.format)) && typeof r.review === 'string' &&
+      typeof r.favorite === 'boolean' && (r.finished === null || typeof r.finished === 'string') &&
+      (r.rating === null || (typeof r.rating === 'number' && r.rating >= 0 && r.rating <= 5 && Number.isInteger(r.rating * 4))) &&
+      strings(r.days) && textOrNull(r.started) && [r.currentPage, r.totalPages, r.progressPercent].every(numberOrNull))
+}
+
+export function parseDraft(value: unknown, bookId: string): Draft | null {
+  if (!object(value) || typeof value.readingId !== 'string' || !snapshot(value.base, bookId) ||
+    !snapshot(value.book, bookId) || value.base.revision !== value.book.revision) return null
+  function normalize(book: Book) {
+    return withReadingDefaults({ ...book, coverUrl: book.coverUrl ?? null, workKey: book.workKey ?? null, editionKey: book.editionKey ?? null })
+  }
+  return { base: normalize(value.base), book: normalize(value.book), readingId: value.readingId }
+}
+
+export function readDraftState(key: string, bookId: string): StoredDraft {
   try {
-    const draft = JSON.parse(localStorage.getItem(key) ?? 'null')
-    if (draft?.base?.id === bookId && draft.book?.id === bookId && Array.isArray(draft.book.readings)
-      && Array.isArray(draft.base.readings) && typeof draft.readingId === 'string')
-      return { ...draft, base: withReadingDefaults(draft.base), book: withReadingDefaults(draft.book) }
+    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (object(stored)) {
+      const draft = parseDraft(stored, bookId)
+      if (draft || stored.cleared === true) {
+        const revision = Number.isInteger(stored.cloudRevision) ? Number(stored.cloudRevision) : null
+        return { draft, revision, pending: stored.pending !== false }
+      }
+    }
   } catch { /* O editor também funciona quando o armazenamento está indisponível. */ }
-  return null
+  return { draft: null, revision: null, pending: false }
+}
+
+export function readDraft(key: string, bookId: string) {
+  return readDraftState(key, bookId).draft
+}
+
+export function pendingDraftIds(owner: string) {
+  const ids: string[] = []
+  const prefix = draftKey(owner, '')
+  try {
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (!key?.startsWith(prefix)) continue
+      const id = key.slice(prefix.length)
+      if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) && readDraftState(key, id).pending) ids.push(id)
+    }
+  } catch { /* A cópia em memória da ficha aberta permanece disponível. */ }
+  return ids
 }
 
 function changed<T>(base: T, local: T, remote: T): T {
@@ -26,8 +77,13 @@ function changed<T>(base: T, local: T, remote: T): T {
 }
 
 export function saveDraft(key: string, draft: Draft): boolean {
+  return storeDraftState(key, { draft, revision: null, pending: true })
+}
+
+export function storeDraftState(key: string, { draft, revision, pending }: StoredDraft): boolean {
   try {
-    localStorage.setItem(key, JSON.stringify(draft))
+    if (!draft && !pending) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify({ ...(draft ?? { cleared: true }), cloudRevision: revision, pending }))
     return true
   } catch {
     return false
@@ -78,8 +134,11 @@ export function recoverDraft(draft: Draft, remote: Book): Book {
       readings.push(edited)
       continue
     }
-    if (!original) continue
     const latest = readings[index]
+    if (!original) {
+      readings[index] = { ...latest, review: combineReviews(latest.review, edited.review) }
+      continue
+    }
     const merged: Reading = {
       ...latest, ...mergeProgress(original, edited, latest),
       started: changed(original.started, edited.started, latest.started),

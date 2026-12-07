@@ -23,7 +23,7 @@ export type BookLinkCleaner = (
   bookId: string,
 ) => Promise<void>;
 
-const bookView = {
+export const bookView = {
   id: true,
   title: true,
   author: true,

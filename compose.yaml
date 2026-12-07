@@ -1,5 +1,14 @@
 name: paginarium
 
+x-ambiente-api: &ambiente-api
+  NODE_ENV: development
+  DATABASE_URL: postgresql://paginarium_runtime:paginarium_app_local@db:5432/paginarium
+  FIREBASE_PROJECT_ID: demo-paginarium
+  FIREBASE_WEB_API_KEY: demo-local-paginarium
+  FIREBASE_AUTH_EMULATOR_HOST: auth:9099
+  AUTH_SESSION_KEY: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
+  PORT: 3000
+
 services:
   db:
     image: postgres:17
@@ -10,7 +19,7 @@ services:
     volumes:
       - banco:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U paginarium -d paginarium"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U paginarium -d paginarium"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -32,22 +41,32 @@ services:
       timeout: 4s
       retries: 30
 
+  migracao:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: migracoes
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://paginarium:paginarium_local@db:5432/paginarium
+      PGHOST: db
+      PGUSER: paginarium
+      PGPASSWORD: paginarium_local
+      PGDATABASE: paginarium
+    command: ["sh", "-ec", "npm run migrate && psql -X -v ON_ERROR_STOP=1 -f /app/infra/postgres-runtime.sql -f /app/infra/postgres-runtime-local.sql"]
+    depends_on:
+      db: { condition: service_healthy }
+
   api:
     build:
       context: .
       dockerfile: api/Dockerfile
+      target: servidor
     init: true
     environment:
-      NODE_ENV: development
-      DATABASE_URL: postgresql://paginarium:paginarium_local@db:5432/paginarium
-      FIREBASE_PROJECT_ID: demo-paginarium
-      FIREBASE_AUTH_EMULATOR_HOST: auth:9099
-      WEB_ORIGIN: http://localhost:5173,http://127.0.0.1:5173
-      PORT: 3000
-    ports:
-      - "127.0.0.1:3000:3000"
+      <<: *ambiente-api
+      APP_ORIGIN: http://localhost:5173
     depends_on:
-      db: { condition: service_healthy }
+      migracao: { condition: service_completed_successfully }
       auth: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
@@ -57,7 +76,6 @@ services:
     develop:
       watch:
         - { action: rebuild, path: ./api/src, ignore: [generated/] }
-        - { action: rebuild, path: ./api/prisma }
         - { action: rebuild, path: ./shared }
         - { action: rebuild, path: ./api/package-lock.json }
 
@@ -67,12 +85,7 @@ services:
       dockerfile: web/Dockerfile
     init: true
     environment:
-      VITE_API_URL: http://localhost:3000/api
-      VITE_FIREBASE_API_KEY: demo-local-paginarium
-      VITE_FIREBASE_AUTH_DOMAIN: demo-paginarium.firebaseapp.com
-      VITE_FIREBASE_PROJECT_ID: demo-paginarium
-      VITE_FIREBASE_APP_ID: 1:123456789:web:paginariumlocal
-      VITE_AUTH_EMULATOR_URL: http://localhost:9099
+      API_PROXY_TARGET: http://api:3000
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:
@@ -82,7 +95,28 @@ services:
         - { action: sync, path: ./web/src, target: /app/web/src }
         - { action: sync, path: ./web/public, target: /app/web/public }
         - { action: sync, path: ./shared, target: /app/shared }
+        - { action: rebuild, path: ./web/vite.config.ts }
         - { action: rebuild, path: ./web/package-lock.json }
+
+  entrega:
+    profiles: [validacao]
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    init: true
+    environment:
+      <<: *ambiente-api
+      APP_ORIGIN: http://localhost:3001
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      migracao: { condition: service_completed_successfully }
+      auth: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
 
 volumes:
   banco:

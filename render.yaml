@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: paginarium-api
+    name: paginarium-beta
     runtime: docker
     plan: free
     dockerContext: .
@@ -11,4 +11,8 @@ services:
       - { key: NODE_ENV, value: production }
       - { key: DATABASE_URL, sync: false }
       - { key: FIREBASE_PROJECT_ID, sync: false }
-      - { key: WEB_ORIGIN, sync: false }
+      - { key: FIREBASE_WEB_API_KEY, sync: false }
+      - { key: AUTH_SESSION_KEY, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: APP_ORIGIN, sync: false }

@@ -1,21 +1,20 @@
 import { useRef, useState, type FormEvent } from 'react'
-import {
-  createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth'
 import { LockKeyhole, LogOut, Mail } from 'lucide-react'
-import { auth, authMessage } from './firebase'
+import { accountApi, authMessage, type AccountUser } from './accountApi'
+import { DraftMigration } from './DraftMigration'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-export function AccountDialog({ user, onClose }: { user: User | null; onClose: () => void }) {
+interface AccountDialogProps {
+  user: AccountUser | null
+  pending: boolean
+  onClose: () => void
+  onUserChange: (user: AccountUser | null) => void
+  initialError: string
+}
+
+export function AccountDialog({ user, pending, onClose, onUserChange, initialError }: AccountDialogProps) {
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,9 +23,9 @@ export function AccountDialog({ user, onClose }: { user: User | null; onClose: (
   const confirmationField = useRef<HTMLInputElement>(null)
   const mismatch = mode === 'register' && checkedConfirmation && password !== confirmation
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(initialError)
   const [notice, setNotice] = useState('')
-  const title = user
+  const title = pending ? 'Confirme seu e-mail' : user
     ? 'Sua conta'
     : mode === 'register'
       ? 'Crie sua estante'
@@ -60,69 +59,68 @@ export function AccountDialog({ user, onClose }: { user: User | null; onClose: (
       confirmationField.current?.focus()
       return
     }
-    if (!auth) return
-    const client = auth
     await perform(async () => {
+      const credentials = { email: email.trim(), password }
       if (mode === 'reset') {
-        await sendPasswordResetEmail(client, email.trim())
+        await accountApi.recover(credentials.email)
         setNotice('Se este e-mail tiver cadastro, você receberá um link para redefinir a senha.')
       } else if (mode === 'register') {
-        const credential = await createUserWithEmailAndPassword(client, email.trim(), password)
-        await sendEmailVerification(credential.user)
-        onClose()
+        await accountApi.register(credentials)
+        changeMode('login')
+        setNotice('Se o cadastro foi criado, você receberá um link de confirmação. Entre para continuar.')
       } else {
-        await signInWithEmailAndPassword(client, email.trim(), password)
-        onClose()
+        const session = await accountApi.login(credentials)
+        setPassword('')
+        onUserChange(session.user)
       }
     })
   }
-  const canVerify =
-    user?.providerData.some((provider) => provider.providerId === 'password') && !user.emailVerified
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose()
+        if (!open && !pending && !busy) onClose()
       }}
     >
-      <DialogContent className="pg-dialog auth-dialog">
+      <DialogContent className="pg-dialog auth-dialog" showCloseButton={!pending && !busy}>
         <DialogHeader>
           <span className="dialog-symbol">
             <LockKeyhole size={22} />
           </span>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            {user ? user.email : 'Guarde suas leituras e acesse a mesma estante em outros aparelhos.'}
+            {pending && user ? `Abra o link enviado para ${user.email} para acessar sua estante.`
+              : user ? user.email : 'Guarde suas leituras e acesse a mesma estante em outros aparelhos.'}
           </DialogDescription>
         </DialogHeader>
-        {!auth ? (
-          <p className="inline-notice">
-            A entrada em contas está indisponível nesta instalação. A estante de demonstração está
-            disponível para explorar.
-          </p>
-        ) : user ? (
+        {user ? (
           <div className="auth-actions">
-            {canVerify && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  perform(async () => {
-                    await sendEmailVerification(user)
-                    setNotice('Enviamos um novo link de confirmação.')
-                  })
-                }
-              >
-                <Mail /> Reenviar confirmação
-              </Button>
+            {pending ? (
+              <>
+                <Button disabled={busy} onClick={() => perform(async () => {
+                  const session = await accountApi.session()
+                  if (!session.user || session.user.emailVerified) onUserChange(session.user)
+                  else setNotice('A confirmação ainda está pendente. Confira sua caixa de entrada.')
+                })}>
+                  Já confirmei meu e-mail
+                </Button>
+                <Button variant="outline" disabled={busy} onClick={() => perform(async () => {
+                  await accountApi.resend()
+                  setNotice('Solicitação recebida. Confira sua caixa de entrada.')
+                })}>
+                  <Mail /> Reenviar confirmação
+                </Button>
+              </>
+            ) : (
+              <DraftMigration owner={user.uid} />
             )}
             <Button
               variant="outline"
               disabled={busy}
               onClick={() =>
                 perform(async () => {
-                  await signOut(auth!)
-                  onClose()
+                  await accountApi.logout()
+                  onUserChange(null)
                 })
               }
             >
@@ -137,14 +135,7 @@ export function AccountDialog({ user, onClose }: { user: User | null; onClose: (
                   variant="outline"
                   className="google-btn"
                   disabled={busy}
-                  onClick={() =>
-                    perform(async () => {
-                      const provider = new GoogleAuthProvider()
-                      provider.setCustomParameters({ prompt: 'select_account' })
-                      await signInWithPopup(auth!, provider)
-                      onClose()
-                    })
-                  }
+                  onClick={() => location.assign('/api/auth/google')}
                 >
                   <span aria-hidden="true" className="google-mark">
                     G
@@ -162,6 +153,7 @@ export function AccountDialog({ user, onClose }: { user: User | null; onClose: (
                   type="email"
                   autoComplete="email"
                   required
+                  maxLength={320}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -174,6 +166,7 @@ export function AccountDialog({ user, onClose }: { user: User | null; onClose: (
                     type="password"
                     autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                     required
+                    maxLength={4096}
                     minLength={mode === 'register' ? 6 : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -184,7 +177,7 @@ export function AccountDialog({ user, onClose }: { user: User | null; onClose: (
                 <div>
                   <label htmlFor="account-confirmation">Confirmar senha</label>
                   <Input id="account-confirmation" ref={confirmationField} type="password"
-                    autoComplete="new-password" required value={confirmation}
+                    autoComplete="new-password" required maxLength={4096} value={confirmation}
                     aria-invalid={mismatch || undefined}
                     aria-describedby={mismatch ? 'confirmation-error' : undefined}
                     onChange={(event) => setConfirmation(event.target.value)} />

@@ -5,7 +5,7 @@ export default defineConfig({
   timeout: 60_000,
   workers: 1,
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: process.env.PAGINARIUM_TEST_WEB || 'http://localhost:5173',
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     viewport: { width: 1440, height: 900 },
     locale: 'pt-BR',

@@ -9,6 +9,18 @@ datasource db {
   provider = "postgresql"
 }
 
+model AuthSession {
+  idHash      String   @id @db.Char(64)
+  uid         String
+  emailHash   String   @db.Char(64)
+  credential  String
+  authTime    Int
+  expiresAt   DateTime
+
+  @@index([emailHash])
+  @@index([expiresAt])
+}
+
 model Book {
   id          String   @id @default(uuid()) @db.Uuid
   owner       String
@@ -25,6 +37,7 @@ model Book {
   revision    Int      @default(1)
   createdAt   DateTime @default(now())
   readings    Reading[]
+  draft       BookDraft?
 
   @@unique([owner, identity])
   @@index([owner, createdAt])
@@ -94,4 +107,11 @@ model PersonalChallenge {
 
   @@index([owner, createdAt])
   @@index([published, format, createdAt])
+}
+
+model BookDraft {
+  bookId    String @id @db.Uuid
+  revision  Int    @default(1)
+  snapshot  Json?
+  book      Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
 }

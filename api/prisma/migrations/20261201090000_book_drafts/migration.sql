@@ -1,0 +1,5 @@
+CREATE TABLE "BookDraft" (
+  "bookId" UUID PRIMARY KEY REFERENCES "Book"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "revision" INTEGER NOT NULL DEFAULT 1,
+  "snapshot" JSONB
+);

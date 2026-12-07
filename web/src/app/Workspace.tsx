@@ -2,7 +2,7 @@ import { createWorkspaceServices } from './createWorkspaceServices'
 import { useLunarSounds } from './useLunarSounds'
 import { useLibrary } from '@/features/library/useLibrary'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import type { User } from 'firebase/auth'
+import type { AccountUser } from '@/features/account/accountApi'
 import {
   BookMarked,
   Bookmark,
@@ -23,6 +23,7 @@ import type { Book } from '@contracts/contracts'
 import { CoverContext } from '@/components/books/BookCover'
 import { BookDialog, History } from '@/features/diary'
 import { ReadingConstellation } from '@/features/diary/ReadingConstellation'
+import { usePendingDrafts } from '@/features/diary/usePendingDrafts'
 import { CatalogDialog } from '@/features/catalog/CatalogDialog'
 import { Shelf } from '@/features/library/Shelf'
 import { Button } from '@/components/ui/button'
@@ -47,12 +48,14 @@ const dateLabel = new Intl.DateTimeFormat('pt-BR', {
   year: 'numeric',
 }).format(new Date())
 
-export function Workspace({ user, onAccount }: { user: User | null; onAccount: () => void }) {
-  const {journal, challenges} = useMemo(() => createWorkspaceServices(user), [user])
+export function Workspace({ user, onAccount }: { user: AccountUser | null; onAccount: () => void }) {
+  const owner = user?.uid
+  const {journal, challenges, drafts} = useMemo(() => createWorkspaceServices(owner), [owner])
   const [page, setPage] = useState<Page>('shelf')
   const [scope, setScope] = useState<Scope>('all')
   const [dialog, setDialog] = useState<'catalog' | null>(null)
   const [selected, setSelected] = useState<{ id: string; readingId?: string } | null>(null)
+  usePendingDrafts(owner, drafts, selected?.id)
   const [toast, setToast] = useState('')
   const [showConstellation, setShowConstellation] = useState(false)
   const {books, loading, error, reload, add, save, editBook, deleteBook} = useLibrary(journal, message => {
@@ -282,6 +285,7 @@ export function Workspace({ user, onAccount }: { user: User | null; onAccount: (
           book={current}
           initialReadingId={selected?.readingId}
           ownerKey={user?.uid || 'demo'}
+          drafts={drafts}
           onClose={closeModal}
           onSave={saveReading}
           onEdit={editBook}

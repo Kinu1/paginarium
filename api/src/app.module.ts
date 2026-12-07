@@ -13,6 +13,8 @@ import { clearYearBook } from "./modules/library/persistence/year-book-link.js";
 import { Database } from "./platform/database/database.js";
 import { DatabaseModule } from "./platform/database/database.module.js";
 import { FirebaseGuard } from "./platform/auth/firebase.guard.js";
+import { AuthModule } from "./platform/auth/auth.module.js";
+import { DraftsModule } from "./modules/drafts/drafts.module.js";
 import { DomainErrorFilter } from "./platform/http/domain-error.filter.js";
 import { HealthController } from "./platform/http/health.controller.js";
 
@@ -27,7 +29,7 @@ export function createLibraryService(db: Database) {
 }
 
 @Module({
-  imports: [DatabaseModule, CatalogModule, CompetitionModule, CommunityModule],
+  imports: [DatabaseModule, CatalogModule, CompetitionModule, CommunityModule, AuthModule, DraftsModule],
   controllers: [BooksController, YearsController, HealthController],
   providers: [
     {

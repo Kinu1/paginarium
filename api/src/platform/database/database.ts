@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client.js";
+import { runtimeDatabaseUrl } from "./connection.js";
 
 @Injectable()
 export class Database
@@ -10,7 +11,7 @@ export class Database
   constructor() {
     super({
       adapter: new PrismaPg({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: runtimeDatabaseUrl(),
         max: 5,
       }),
     });
