@@ -11,6 +11,16 @@ O serviço no Render entrega a interface e a API `/api` na mesma origem HTTPS. O
 5. No Render, defina `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SESSION_KEY` e o `DATABASE_URL` com pool da role de execução. Gere `AUTH_SESSION_KEY` como 32 bytes aleatórios em base64, por exemplo com `openssl rand -base64 32`, e guarde diretamente no painel protegido. Trocar essa chave encerra as sessões existentes.
 6. Abra o site e confira `/api/health` no mesmo endereço. Teste cadastro, verificação de e-mail, recuperação, login Google, logout e o isolamento de duas estantes em aparelhos diferentes. Meça o tempo após inatividade e confira as cotas nos painéis.
 
+## Publicação automática da homologação
+
+O workflow **CI/CD** roda as verificações da API, da interface e do Docker nos PRs e na `main`. Uma atualização da `main` com as três verificações aprovadas dispara o deploy desse commit no serviço `paginarium-beta`. O job aguarda o cabeçalho `X-Paginarium-Revision` em `/api/health` para confirmar a versão publicada.
+
+O ambiente `homologacao` no GitHub Actions permite deploys da `main` e guarda o secret `RENDER_DEPLOY_HOOK`. Use o hook do serviço candidato, disponível em **Settings → Deploy → Deploy Hook** no Render. O Render fica com o auto-deploy nativo desligado para evitar builds duplicados.
+
+Quando uma mudança exigir migrações, aplique-as na base de homologação antes de integrá-la à `main`. Use o procedimento de migração abaixo com a credencial administrativa. O job de publicação recebe apenas o hook do Render.
+
+Para pausar novas publicações durante um rollback, defina a variável de repositório `HOMOLOGACAO_AUTOMATICA=false`, aguarde o encerramento de um deploy em andamento e selecione no Render um deploy anterior do próprio `paginarium-beta`. Confira qual revisão está ativa antes de reativar o fluxo. A publicação no Firebase Hosting continua sendo uma etapa da transição de endereço.
+
 Para o corte, faça o backup do banco atual e valide a restauração. Aplique as migrações aditivas ao banco real, aponte o candidato à role de execução da base real e mantenha o mesmo projeto Firebase de produção para preservar os UIDs. Configure também nesse projeto as origens, callbacks e URLs de ação do novo site. Valide os fluxos com a compilação do commit escolhido e publique a página de transição no Firebase Hosting somente após verificar a origem de destino. Preserve o serviço anterior durante a janela de rollback. Se precisar voltar, restaure a rota anterior no Hosting e a configuração de URLs de ação no Firebase. Mantenha as migrações aditivas aplicadas.
 
 ## Transferir os rascunhos do endereço antigo
