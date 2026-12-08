@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Pencil, Trash2, X } from 'lucide-react'
+import { BookMarked, BookOpen, CalendarDays, Pencil, PenLine, Trash2, X } from 'lucide-react'
 import type { Book, Reading } from '@contracts/contracts'
 import { ReadingEditor } from './ReadingEditor'
 import { clearDraft, draftKey, recoverDraft } from './draft'
@@ -7,7 +7,7 @@ import type { DraftVersion } from '@contracts/drafts'
 import type { DraftsApi } from './draftApi'
 import { DraftSync } from './draftSync'
 import { formattedDate, setStatus } from './model'
-import { statusLabels } from '@/journal/readingLabels'
+import { formats, statusLabels } from '@/journal/readingLabels'
 import { readingProblem } from '@/journal/reading'
 import { BookCover } from '@/components/books/BookCover'
 import { BookManagement, type DeleteBook, type EditBook } from './BookManagement'
@@ -18,6 +18,7 @@ interface Props {
   ownerKey: string
   drafts?: DraftsApi | null
   initialReadingId?: string
+  initialSection?: 'reading'
   onClose: () => void
   onSave: (book: Book) => Promise<Book>
   onEdit: EditBook
@@ -28,7 +29,7 @@ function restoreFields(saved: Book, draft: Book): Book {
   return { ...saved, status: draft.status, plannedYears: draft.plannedYears, tags: draft.tags, readings: draft.readings }
 }
 
-export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, onClose, onSave, onEdit, onDelete }: Props) {
+export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, initialSection, onClose, onSave, onEdit, onDelete }: Props) {
   const key = draftKey(ownerKey, book.id)
   const [sync] = useState(() => new DraftSync(key, book.id, drafts))
   const [draft, setDraft] = useState(sync.local.draft)
@@ -43,12 +44,27 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, on
   const [busy, setBusy] = useState(false)
   const [panel, setPanel] = useState<'reading'|'edit'|'delete'>('reading')
   const manageTrigger = useRef<HTMLButtonElement | null>(null)
+  const deleteTrigger = useRef<HTMLButtonElement | null>(null)
+  const statusField = useRef<HTMLSelectElement>(null)
+  const record = useRef<HTMLElement>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState(draft && !outdated ? 'Rascunho recuperado neste aparelho.' : '')
   const dialog = useRef<HTMLDialogElement>(null)
   const currentBook = useRef(book)
   currentBook.current = book
   const selected = value.readings.find(r => r.id === selectedId) ?? value.readings.at(-1)
+  const progress = selected?.progressPercent
+  const showProgress = progress != null && progress >= 0 && progress <= 100
+  const pages = selected?.format !== 'audio' && selected?.currentPage != null && selected.totalPages != null
+    ? selected.currentPage + ' de ' + selected.totalPages + ' páginas' : null
+  const currentPage = selected?.format !== 'audio' ? selected?.currentPage : null
+  function goToReading() {
+    const field = record.current?.querySelector<HTMLElement>('[data-reading-start]') ?? statusField.current
+    if (!field || field.matches(':disabled')) return
+    field.focus({ preventScroll: true })
+    const section = record.current ?? field.closest('section')
+    section?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
   useEffect(() => {
     sync.start(event => {
       if (event.kind === 'notice') { setMessage(event.message); return }
@@ -79,6 +95,11 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, on
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus()
     }
   }, [])
+  useEffect(() => {
+    if (initialSection !== 'reading') return
+    const frame = requestAnimationFrame(goToReading)
+    return () => cancelAnimationFrame(frame)
+  }, [initialSection])
   function edit(next: Book, id = selected?.id ?? '', original = base) {
     setValue(next)
     setError('')
@@ -88,8 +109,9 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, on
     setMessage(stored ? 'Rascunho salvo neste aparelho.' : 'Armazenamento local indisponível. Mantenha a ficha aberta até salvar.')
   }
   function backToReading() {
+    const trigger = panel === 'delete' ? deleteTrigger : manageTrigger
     setPanel('reading')
-    requestAnimationFrame(()=>manageTrigger.current?.focus())
+    requestAnimationFrame(() => trigger.current?.focus())
   }
   const editMetadata:EditBook = async (original, metadata, file) => {
     const saved = await onEdit(original,metadata,file)
@@ -165,69 +187,92 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, on
     {panel !== 'reading' ? <BookManagement book={base} action={panel} busy={busy} setBusy={setBusy} onEdit={editMetadata}
       onDelete={deleteBook} onBack={backToReading}/> :
     <form className="jr-sheet lunar-reading-sheet" onSubmit={event => { event.preventDefault(); void save() }}>
-      <header className="jr-book-head lunar-book-heading">
-        <div className="jr-head-art" aria-hidden="true"><BookCover title={value.title} coverUrl={value.coverUrl}/></div>
-        <div className="lunar-book-name"><p><BookOpen size={16} aria-hidden="true" />Ficha do livro</p><h2 id="jr-book-title">{value.title}</h2><span>{value.author}</span></div>
-        <button className="jr-close" type="button" aria-label="Fechar ficha" disabled={busy} onClick={() => void close()}><X size={19} aria-hidden="true" /></button>
-      </header>
-      <div className="jr-body">
-        {cloudConflict && <section className="jr-conflict" aria-label="Versões do rascunho">
-          <h3>O rascunho mudou em outro acesso</h3>
-          <p>A versão deste aparelho está guardada. Escolha o texto que deseja revisar antes de salvar a ficha.</p>
-          {sync.local.draft && <button type="button" onClick={() => { setCloudConflict(null); sync.choose(true) }}>
-            {cloudConflict.draft ? 'Reunir as duas versões' : 'Recuperar o texto deste aparelho'}
-          </button>}
-          <button type="button" onClick={() => { setCloudConflict(null); sync.choose(false) }}>
-            {cloudConflict.draft ? 'Usar o rascunho da conta' : 'Usar a ficha salva'}
-          </button>
-        </section>}
-        {!cloudConflict && outdated && draft && <section className="jr-conflict" aria-label="Recuperação do rascunho">
-          <h3>A ficha foi atualizada em outro acesso</h3>
-          <p>Restaure os campos editados neste aparelho. Se a mesma leitura foi iniciada ou a resenha mudou nos dois acessos, os textos serão reunidos para você revisar antes de salvar.</p>
-          <button type="button" onClick={() => { setOutdated(false); setBase(book); edit(recoverDraft(draft, book), draft.readingId, book) }}>Restaurar meu rascunho</button>
-          <button type="button" onClick={() => {
-            setOutdated(false); setDraft(null); setBase(book); setValue(book); sync.change(null)
-            setMessage('Ficha atual carregada.')
-          }}>Descartar o rascunho</button>
-        </section>}
-        <fieldset className="jr-fields" disabled={busy || outdated || Boolean(cloudConflict)}>
-          <legend className="jr-sr">Organização e leitura</legend>
-          <div className="book-actions lunar-book-actions">
-            <button type="button" ref={manageTrigger} onClick={()=>setPanel('edit')}><Pencil size={14} aria-hidden="true"/>Editar livro</button>
-            <button type="button" onClick={()=>setPanel('delete')}><Trash2 size={14} aria-hidden="true"/>Excluir livro</button>
+      <div className="stitch-sheet-scroll">
+        <header className="jr-book-head lunar-book-heading">
+          <div className="jr-head-art" aria-hidden="true"><BookCover title={value.title} coverUrl={value.coverUrl}/></div>
+          <div className="lunar-book-name">
+            <p className="stitch-book-meta"><span>{statusLabels[value.status]}</span>
+              {selected && <span>{formats[selected.format]}</span>}</p>
+            <h2 id="jr-book-title">{value.title}</h2>
+            <span className="stitch-author">{value.author}</span>
+            {showProgress ? <div className="stitch-book-progress">
+              <div><span>{pages ?? 'Progresso da leitura'}</span><strong>{progress.toLocaleString('pt-BR')}%</strong></div>
+              <progress aria-label="Progresso desta leitura" value={progress} max={100} />
+            </div> : selected?.finished ? <p className="stitch-book-finished"><CalendarDays size={14} aria-hidden="true" />
+              Concluído em {formattedDate(selected.finished)}</p>
+              : currentPage != null && <p className="stitch-book-finished"><BookOpen size={14} aria-hidden="true" />Página {currentPage}</p>}
+            <button className="stitch-register" type="button" disabled={busy || outdated || Boolean(cloudConflict)} onClick={goToReading}>
+              <PenLine size={16} aria-hidden="true" />Registrar leitura
+            </button>
           </div>
-          <div className="jr-two">
-            <label>Situação na estante<select value={value.status} onChange={event => changeStatus(event.target.value as Book['status'])}>
-              {Object.entries(statusLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-            </select></label>
-            <div className="jr-field"><label htmlFor="jr-plan">Lista anual</label><div className="jr-inline">
-              <input id="jr-plan" type="number" min="1000" max="9999" value={planYear} onChange={e => setPlanYear(e.target.value)} />
-              <button type="button" onClick={changePlan}>{value.plannedYears.includes(Number(planYear)) ? 'Remover' : 'Incluir'}</button>
-            </div></div>
-          </div>
-          {value.plannedYears.length > 0 && <p className="jr-meta">Na lista de {value.plannedYears.join(', ')}</p>}
-          <div className="jr-field"><label htmlFor="jr-tag">Tags do livro</label>
-            <div className="jr-inline"><input id="jr-tag" placeholder="Ex.: romance nacional" value={tag}
-              maxLength={64} onChange={e => setTag(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag() } }} />
-              <button type="button" onClick={addTag} disabled={!tag.trim()}>Adicionar</button></div>
-            {value.tags.length > 0 && <div className="jr-chips">{value.tags.map(t => <button type="button" key={t}
-              aria-label={'Remover tag ' + t} onClick={() => edit({ ...value, tags: value.tags.filter(v => v !== t) })}>{t} <span aria-hidden="true">×</span></button>)}</div>}
-          </div>
-          {selected && <section className="jr-record">
-            <div className="jr-record-title"><h3>{value.readings.length > 1 ? 'Minhas leituras' : 'Minha leitura'}</h3>
-              {value.status === 'read' && <button type="button" className="jr-link" onClick={() => changeStatus('rereading')}>Iniciar releitura</button>}
-              {value.status === 'abandoned' && <button type="button" className="jr-link" onClick={() => changeStatus(value.readings.some(r=>r.finished) ? 'rereading' : 'reading')}>Retomar leitura</button>}
-            </div>
-            {value.readings.length > 1 && <label>Ficha da leitura<select value={selected.id} onChange={e => setSelectedId(e.target.value)}>
-              {value.readings.map((r, index) => <option key={r.id} value={r.id}>{index + 1}ª leitura · {r.finished ? formattedDate(r.finished) : 'Em andamento'}</option>)}
-            </select></label>}
-            <ReadingEditor key={selected.id} reading={selected} update={updateReading} />
+          <button className="jr-close" type="button" aria-label="Fechar ficha" disabled={busy} onClick={() => void close()}><X size={19} aria-hidden="true" /></button>
+        </header>
+        <div className="jr-body">
+          {cloudConflict && <section className="jr-conflict" aria-label="Versões do rascunho">
+            <h3>O rascunho mudou em outro acesso</h3>
+            <p>A versão deste aparelho está guardada. Escolha o texto que deseja revisar antes de salvar a ficha.</p>
+            {sync.local.draft && <button type="button" onClick={() => { setCloudConflict(null); sync.choose(true) }}>
+              {cloudConflict.draft ? 'Reunir as duas versões' : 'Recuperar o texto deste aparelho'}
+            </button>}
+            <button type="button" onClick={() => { setCloudConflict(null); sync.choose(false) }}>
+              {cloudConflict.draft ? 'Usar o rascunho da conta' : 'Usar a ficha salva'}
+            </button>
           </section>}
-        </fieldset>
-        {error && <p className="jr-error" role="alert">{error}</p>}
+          {!cloudConflict && outdated && draft && <section className="jr-conflict" aria-label="Recuperação do rascunho">
+            <h3>A ficha foi atualizada em outro acesso</h3>
+            <p>Restaure os campos editados neste aparelho. Se a mesma leitura foi iniciada ou a resenha mudou nos dois acessos, os textos serão reunidos para você revisar antes de salvar.</p>
+            <button type="button" onClick={() => { setOutdated(false); setBase(book); edit(recoverDraft(draft, book), draft.readingId, book) }}>Restaurar meu rascunho</button>
+            <button type="button" onClick={() => {
+              setOutdated(false); setDraft(null); setBase(book); setValue(book); sync.change(null)
+              setMessage('Ficha atual carregada.')
+            }}>Descartar o rascunho</button>
+          </section>}
+          <fieldset className={'jr-fields stitch-book-layout' + (selected ? ' has-reading' : '')} disabled={busy || outdated || Boolean(cloudConflict)}>
+            <legend className="jr-sr">Organização e leitura</legend>
+            {selected && <section className="jr-record" ref={record} aria-labelledby="jr-record-title">
+              <div className="jr-record-title"><h3 id="jr-record-title" className="stitch-card-title"><BookOpen size={19} aria-hidden="true" />
+                {value.readings.length > 1 ? 'Minhas leituras' : 'Minha leitura'}</h3>
+                {value.status === 'read' && <button type="button" className="jr-link" onClick={() => changeStatus('rereading')}>Iniciar releitura</button>}
+                {value.status === 'abandoned' && <button type="button" className="jr-link" onClick={() => changeStatus(value.readings.some(r=>r.finished) ? 'rereading' : 'reading')}>Retomar leitura</button>}
+              </div>
+              {value.readings.length > 1 && <label>Ficha da leitura<select value={selected.id} onChange={e => setSelectedId(e.target.value)}>
+                {value.readings.map((r, index) => <option key={r.id} value={r.id}>{index + 1}ª leitura · {r.finished ? formattedDate(r.finished) : 'Em andamento'}</option>)}
+              </select></label>}
+              <ReadingEditor key={selected.id} reading={selected} update={updateReading} />
+            </section>}
+            <section className="stitch-card stitch-organization" aria-labelledby="jr-organization-title">
+              <h3 className="stitch-card-title" id="jr-organization-title"><BookMarked size={19} aria-hidden="true" />Na estante</h3>
+              <div className="stitch-organize-fields">
+                <label>Situação na estante<select ref={statusField} value={value.status} onChange={event => changeStatus(event.target.value as Book['status'])}>
+                  {Object.entries(statusLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+                </select></label>
+                <div className="jr-field"><label htmlFor="jr-plan">Lista anual</label><div className="jr-inline">
+                  <input id="jr-plan" type="number" min="1000" max="9999" value={planYear} onChange={e => setPlanYear(e.target.value)} />
+                  <button type="button" onClick={changePlan}>{value.plannedYears.includes(Number(planYear)) ? 'Remover' : 'Incluir'}</button>
+                </div></div>
+              </div>
+              {value.plannedYears.length > 0 && <p className="jr-meta">Na lista de {value.plannedYears.join(', ')}</p>}
+              <div className="jr-field"><label htmlFor="jr-tag">Tags do livro</label>
+                <div className="jr-inline"><input id="jr-tag" placeholder="Ex.: romance nacional" value={tag}
+                  maxLength={64} onChange={e => setTag(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag() } }} />
+                  <button type="button" onClick={addTag} disabled={!tag.trim()}>Adicionar</button></div>
+                {value.tags.length > 0 && <div className="jr-chips">{value.tags.map(t => <button type="button" key={t}
+                  aria-label={'Remover tag ' + t} onClick={() => edit({ ...value, tags: value.tags.filter(v => v !== t) })}>{t} <span aria-hidden="true">×</span></button>)}</div>}
+              </div>
+              <div className="book-actions lunar-book-actions">
+                <button type="button" ref={manageTrigger} onClick={()=>setPanel('edit')}><Pencil size={14} aria-hidden="true"/>Editar livro</button>
+                <button type="button" ref={deleteTrigger} onClick={()=>setPanel('delete')}><Trash2 size={14} aria-hidden="true"/>Excluir livro</button>
+              </div>
+            </section>
+          </fieldset>
+          {error && <p className="jr-error" role="alert">{error}</p>}
+        </div>
       </div>
-      <footer className="jr-footer"><span role="status">{message}</span><button className="jr-primary" disabled={busy || outdated || Boolean(cloudConflict)}
-        type="submit">{busy ? 'Salvando…' : 'Salvar ficha'}</button></footer>
+      <footer className="jr-footer"><span role="status">{message}</span>
+        <div className="stitch-footer-actions"><button type="button" className="stitch-dismiss" disabled={busy} onClick={() => void close()}>Fechar</button>
+          <button className="jr-primary" disabled={busy || outdated || Boolean(cloudConflict)}
+            type="submit">{busy ? 'Salvando…' : 'Salvar ficha'}</button></div>
+      </footer>
     </form>}
   </dialog>
 }

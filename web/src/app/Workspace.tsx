@@ -54,7 +54,7 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
   const [page, setPage] = useState<Page>('shelf')
   const [scope, setScope] = useState<Scope>('all')
   const [dialog, setDialog] = useState<'catalog' | null>(null)
-  const [selected, setSelected] = useState<{ id: string; readingId?: string } | null>(null)
+  const [selected, setSelected] = useState<{ id: string; readingId?: string; section?: 'reading' } | null>(null)
   usePendingDrafts(owner, drafts, selected?.id)
   const [toast, setToast] = useState('')
   const [showConstellation, setShowConstellation] = useState(false)
@@ -84,11 +84,11 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
     modalTrigger.current = document.activeElement as HTMLElement
     setDialog('catalog')
   }
-  function openBook(book: Book, readingId?: string) {
+  function openBook(book: Book, readingId?: string, section?: 'reading') {
     void playSound('book')
     if (!dialog) modalTrigger.current = document.activeElement as HTMLElement
     setDialog(null)
-    setSelected({ id: book.id, readingId })
+    setSelected({ id: book.id, readingId, section })
   }
   async function saveReading(book: Book) {
     const prior = books.find(item => item.id === book.id)
@@ -169,7 +169,7 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
       <main className="workspace" id="conteudo">
         <div className="utility-bar">
           <span className="mobile-brand">
-            <img src="/marca/lua.png" alt="" />
+            <img src="/marca/icone.png" alt="" />
             Paginarium
           </span>
           <span className="journal-label">
@@ -249,7 +249,12 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
               </Button>
             </div>
           ) : page === 'shelf' ? (
-            <div key="shelf" className="lunar-view"><Shelf key={scope} books={books} scope={scope} onOpen={openBook} onAdd={openCatalog} /></div>
+            <div key="shelf" className="lunar-view">
+              <Shelf key={scope} books={books} scope={scope} onOpen={openBook} onAdd={openCatalog}
+                onRegister={book => openBook(book, undefined, 'reading')}
+                onCalendar={() => navigate('activity')} onChallenges={() => navigate('annual')}
+                onCollection={nextScope => navigate('shelf', nextScope)} />
+            </div>
           ) : page === 'annual' ? (
             <div key="annual" className="lunar-view">
               <Suspense fallback={<div className="workspace-notice" role="status">Abrindo desafios…</div>}>
@@ -284,6 +289,7 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
           key={(user?.uid || 'demo') + ':' + current.id}
           book={current}
           initialReadingId={selected?.readingId}
+          initialSection={selected?.section}
           ownerKey={user?.uid || 'demo'}
           drafts={drafts}
           onClose={closeModal}

@@ -14,6 +14,28 @@ async function observeSounds(page: Page) {
 
 const soundCount = (page: Page) => page.evaluate(() => Number(document.documentElement.dataset.sounds ?? 0))
 
+test('a estante resume a semana e abre diretamente o registro de leitura', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.clock.setFixedTime(new Date('2026-12-02T15:00:00Z'))
+  await page.goto('/')
+
+  const weekly = page.getByRole('region', { name: 'Ritmo semanal' })
+  await expect(weekly.getByRole('listitem')).toHaveCount(7)
+  await expect(weekly.getByText('1 dia de leitura nesta semana')).toBeVisible()
+  await expect(weekly.getByRole('listitem').filter({ hasText: ', com leitura' })).toHaveCount(1)
+  await expect(weekly.getByRole('listitem').filter({ hasText: ', hoje' })).toHaveAttribute('aria-current', 'date')
+
+  const register = page.getByRole('button', { name: 'Registrar leitura', exact: true })
+  await register.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'O atlas das marés' })
+  await expect(dialog.getByLabel('Formato da leitura')).toBeFocused()
+  await dialog.getByRole('button', { name: 'Fechar ficha' }).click()
+  await expect(register).toBeFocused()
+
+  await weekly.getByRole('button', { name: 'Ver calendário' }).click()
+  await expect(page.getByRole('heading', { name: 'Dias de leitura', level: 1 })).toBeFocused()
+})
+
 for (const width of [390, 1440]) {
   test('toca ao trocar de coleção em ' + width + ' px', async ({ page }) => {
     await page.setViewportSize({ width, height: 880 })

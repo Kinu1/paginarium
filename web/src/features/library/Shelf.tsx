@@ -16,7 +16,7 @@ import type { Book } from '@contracts/contracts'
 import { BookCover } from '@/components/books/BookCover'
 import { Button } from '@/components/ui/button'
 import { statusLabels } from '@/journal/readingLabels'
-import { CurrentReading } from './CurrentReading'
+import { ShelfOverview } from './ShelfOverview'
 import './shelf.css'
 
 type Status = Book['status']
@@ -40,11 +40,19 @@ export function Shelf({
   scope,
   onOpen,
   onAdd,
+  onRegister,
+  onCalendar,
+  onChallenges,
+  onCollection,
 }: {
   books: Book[]
   scope: Scope
-  onOpen: (book: Book) => void
+  onOpen: (book: Book, readingId?: string) => void
   onAdd: () => void
+  onRegister: (book: Book) => void
+  onCalendar: () => void
+  onChallenges: () => void
+  onCollection: (scope: 'planned' | 'favorites') => void
 }) {
   const [status, setStatus] = useState<Status | 'all'>('all')
   const [order, setOrder] = useState<'shelf' | 'az' | 'za'>('shelf')
@@ -69,13 +77,12 @@ export function Shelf({
   )
   if (order !== 'shelf')
     filtered.sort((a, b) => (order === 'az' ? 1 : -1) * a.title.localeCompare(b.title, 'pt-BR'))
-  const spotlight =
-    scope === 'all'
-      ? books.find((book) => book.status === 'reading' || book.status === 'rereading')
-      : undefined
   return (
     <div className="lunar-library">
-      {spotlight && <CurrentReading book={spotlight} onOpen={onOpen} />}
+      {scope === 'all' && (
+        <ShelfOverview books={books} onOpen={onOpen} onRegister={onRegister} onCalendar={onCalendar}
+          onChallenges={onChallenges} onCollection={onCollection} />
+      )}
       <section className="shelf-section" aria-labelledby="shelf-books-heading">
         <div className="section-line shelf-heading">
           <div className="section-title">
