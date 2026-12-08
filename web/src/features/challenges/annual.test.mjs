@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bracket, inMonth } from './model.ts';
+import { annualProgress, bracket, inMonth } from './model.ts';
+
+test('o progresso anual conta apenas casas, letras e cores que fazem parte do desafio', () => {
+  const results = annualProgress({
+    squares: { 0: '*', 12: '*', 24: 'livro', 25: 'fora' },
+    letters: { A: 'livro', Z: 'outro' }, colors: { Azul: 'livro', Cinza: 'fora' },
+  });
+  assert.deepEqual(results, {
+    squares: { done: 2, total: 24 }, letters: { done: 2, total: 26 }, colors: { done: 1, total: 7 },
+  });
+});
 
 test('o favorito pode ser escolhido com meses vazios e reavalia a chave ao trocar um finalista', () => {
   const months = Array(12).fill('');

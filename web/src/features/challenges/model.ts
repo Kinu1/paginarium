@@ -13,6 +13,18 @@ export const colors: Record<string,string> = {
   Vermelho:'#ab4b51', Laranja:'#cb723f', Amarelo:'#c49b37', Verde:'#54795d', Azul:'#4e769d', Anil:'#4b4d7d', Violeta:'#81628b',
 };
 export const letters = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+const annualGoals = {
+  squares: squares.flatMap((_, i) => i === 12 ? [] : [String(i)]),
+  letters,
+  colors: Object.keys(colors),
+};
+export function annualProgress(state: YearState) {
+  function count(group: keyof typeof annualGoals) {
+    const goals = annualGoals[group];
+    return { done: goals.filter(key => Boolean(state[group][key])).length, total: goals.length };
+  }
+  return { squares: count('squares'), letters: count('letters'), colors: count('colors') };
+}
 export const inMonth = (book:Book, year:number, month:number) =>
   book.readings.some(r => r.finished?.slice(0,7) === year + '-' + String(month).padStart(2,'0'));
 
