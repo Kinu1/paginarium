@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Bookmark, Feather } from 'lucide-react'
+import { Bookmark, CalendarDays, Feather } from 'lucide-react'
 import type { Reading } from '@contracts/contracts'
 import { formats } from '@/journal/readingLabels'
 import { hasReadingPages, pageProgress } from '@/journal/reading'
 import { Calendar } from './Calendar'
 import { MoonRating } from './MoonRating'
-import { dateKey } from './model'
+import { dateKey, formattedDate } from './model'
 
 export function ReadingEditor({ reading, update }: { reading: Reading; update: (patch: Partial<Reading>) => void }) {
   const today = dateKey()
@@ -17,6 +17,7 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
   const directProgress = reading.format === 'audio' || (reading.format === 'ebook' && ebookMode === 'percentage')
   const progress = reading.progressPercent
   const days = new Set(reading.days)
+  const lastActiveDay = [...days].sort().at(-1)
   const isComplete = reading.finished !== null
   const finishLimit = reading.finished?.length === 7
     ? dateKey(new Date(Number(reading.finished.slice(0, 4)), Number(reading.finished.slice(5)), 0))
@@ -60,19 +61,25 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
     update({ finished: checked ? prefix : defaultDay ?? (prefix === today.slice(0, 7) ? today : prefix + '-01') })
   }
   return <div className="jr-reading">
-    <div className="jr-two">
-      <label>Formato da leitura<select value={reading.format} onChange={e => changeFormat(e.target.value as Reading['format'])}>
-        {Object.entries(formats).map(([key, text]) => <option value={key} key={key}>{text}</option>)}
-      </select></label>
-      <div className="jr-field"><span>Dias de leitura</span>
-        <button className="jr-calendar-toggle" type="button" aria-expanded={calendarShown} onClick={() => setCalendarShown(!calendarShown)}>
-          {reading.days.length === 0 ? 'Dias não registrados' : reading.days.length + (reading.days.length === 1 ? ' dia registrado' : ' dias registrados')}
-          <span aria-hidden="true">{calendarShown ? '−' : '+'}</span>
-        </button>
+    <section className="stitch-card stitch-activity" aria-labelledby="jr-activity-title">
+      <h4 className="stitch-card-title" id="jr-activity-title"><CalendarDays size={18} aria-hidden="true" />Atividade</h4>
+      {lastActiveDay && <p className="stitch-last-entry">Último registro em <time dateTime={lastActiveDay}>{formattedDate(lastActiveDay)}</time></p>}
+      <div className="jr-two">
+        <label>Formato da leitura<select data-reading-start value={reading.format} onChange={e => changeFormat(e.target.value as Reading['format'])}>
+          {Object.entries(formats).map(([key, text]) => <option value={key} key={key}>{text}</option>)}
+        </select></label>
+        <div className="jr-field"><span>Dias de leitura</span>
+          <button className="jr-calendar-toggle" type="button" aria-expanded={calendarShown} onClick={() => setCalendarShown(!calendarShown)}>
+            {reading.days.length === 0 ? 'Dias não registrados' : reading.days.length + (reading.days.length === 1 ? ' dia registrado' : ' dias registrados')}
+            <span aria-hidden="true">{calendarShown ? '−' : '+'}</span>
+          </button>
+        </div>
       </div>
-    </div>
-    <label>Data de início<input type="date" min="1000-01-01" max={latestDay} value={reading.started ?? ''}
-      onChange={e=>update({started:e.target.value || null})}/></label>
+      <label>Data de início<input type="date" min="1000-01-01" max={latestDay} value={reading.started ?? ''}
+        onChange={e=>update({started:e.target.value || null})}/></label>
+      {calendarShown && <Calendar month={month} onMonth={setMonth} selected={days} onDay={toggleDay}
+        latestDay={latestDay} />}
+    </section>
     <fieldset className="lunar-progress-block">
       <legend><Bookmark size={15} aria-hidden="true" />Progresso</legend>
       <div className="jr-progress">
@@ -101,8 +108,6 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
         </p>}
       </div>
     </fieldset>
-    {calendarShown && <Calendar month={month} onMonth={setMonth} selected={days} onDay={toggleDay}
-      latestDay={latestDay} />}
     {isComplete && <div className="jr-completion">
       <label>{monthOnly ? 'Mês de conclusão' : 'Data de conclusão'}
         <input type={monthOnly ? 'month' : 'date'} required value={reading.finished ?? ''}
@@ -117,7 +122,7 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
         </button>
       </div>
     </div>}
-    <label className="lunar-review"><span><Feather size={17} aria-hidden="true"/>Minha resenha</span><textarea maxLength={30000} rows={6} placeholder="O que ficou com você depois da leitura?"
+    <label className="lunar-review stitch-card"><span><Feather size={18} aria-hidden="true"/>Minha resenha</span><textarea maxLength={30000} rows={5} placeholder="O que ficou com você depois da leitura?"
       value={reading.review} onChange={e => update({ review: e.target.value })} /></label>
   </div>
 }

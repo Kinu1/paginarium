@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, BookOpen, ChevronLeft, ListChecks, Plus, Users } from 'lucide-react'
 import type { Book } from '@contracts/contracts'
 import type { ChallengeFormat, ChallengeRules, PersonalChallenge, TemplatePage } from '@contracts/challenges'
 import type { Journal } from '@/journal/Journal'
@@ -13,6 +14,33 @@ import './lunar-challenges.css'
 type Tab = 'mine' | 'community' | 'create'
 type Props = { books: Book[]; journal: Journal; api: ChallengesApi | null; onAccount: () => void }
 
+function PersonalChallenges({ challenges, onOpen }: { challenges: PersonalChallenge[]; onOpen: (id: string) => void }) {
+  const entries = challenges.map(challenge => {
+    const { items, format } = challenge.rules
+    const done = items.filter(item => Boolean(challenge.progress[item.key])).length
+    const group = format === 'competition' ? 'Competições' : done === items.length && done > 0 ? 'Concluídos' : 'Em andamento'
+    return { challenge, done, total: items.length, group }
+  })
+  return <section className="personal-challenges" aria-label="Desafios pessoais">
+    <h2>Desafios pessoais</h2>
+    {['Em andamento', 'Concluídos', 'Competições'].map(group => {
+      const rows = entries.filter(entry => entry.group === group)
+      if (!rows.length) return null
+      return <section className="personal-group" key={group}>
+        <h3>{group}</h3>
+        <div className="challenge-cards">{rows.map(({ challenge, done, total }) =>
+          <button type="button" className="challenge-card personal-card" key={challenge.id} id={'personal-challenge-' + challenge.id} onClick={() => onOpen(challenge.id)}>
+            <span className="personal-card-heading"><strong>{challenge.rules.name}</strong><ArrowUpRight aria-hidden="true" size={17}/></span>
+            <small>{formatNames[challenge.rules.format]} · {challenge.published ? 'Modelo publicado' : 'Privado'}</small>
+            {total > 0 && <span className="personal-card-progress">
+              <progress aria-label={'Progresso de ' + challenge.rules.name} value={done} max={total}/><span>{done}/{total}</span>
+            </span>}
+          </button>)}</div>
+      </section>
+    })}
+  </section>
+}
+
 export function Challenges({ books, journal, api, onAccount }: Props) {
   const [tab, setTab] = useState<Tab>('mine')
   const [mine, setMine] = useState<PersonalChallenge[]>([])
@@ -24,6 +52,7 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
   const [format, setFormat] = useState<ChallengeFormat | ''>('')
   const [page, setPage] = useState(1)
   const [catalog, setCatalog] = useState<TemplatePage | null>(null)
+  const detailTitle = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (!api || tab !== 'mine') return
     let active = true
@@ -40,6 +69,9 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
     return () => { active = false }
   }, [api, tab, format, page, reload])
   const current = mine.find(c => c.id === active)
+  useEffect(() => {
+    if (active && !editing) detailTitle.current?.focus()
+  }, [active, editing])
   function navigate(next: Tab) {
     setTab(next); setActive(''); setEditing(false); setError('')
   }
@@ -66,14 +98,14 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
     else delete progress[key]
     void save(gateway => gateway.update(current, current.rules, progress))
   }
-  return <section className="annual community lunar-challenges"><nav className="an-tabs" aria-label="Área de desafios">
-    {([['mine','Meus desafios'],['community','Comunidade'],['create','Criar desafio']] as const).map(([id, text]) =>
-      <button key={id} disabled={busy} aria-pressed={tab === id} onClick={() => navigate(id)}>{text}</button>)}
+  return <section className="annual community lunar-challenges"><nav className="an-tabs challenge-navigation" aria-label="Área de desafios">
+    {([['mine','Meus desafios',ListChecks],['community','Comunidade',Users],['create','Criar desafio',Plus]] as const).map(([id, text, Icon]) =>
+      <button type="button" key={id} disabled={busy} aria-pressed={tab === id} onClick={() => navigate(id)}><Icon aria-hidden="true" size={16}/>{text}</button>)}
   </nav>
     {error && <p role="alert">{error} <button onClick={() => {
       setEditing(false); setError(''); setReload(n => n + 1)
     }}>{editing ? 'Descartar minhas alterações e carregar a versão atual' : 'Atualizar desafios'}</button></p>}
-    {!api && tab !== 'mine' ? <div className="challenge-card"><p>Entre na sua conta para criar e copiar desafios.</p><button onClick={onAccount}>Entrar na minha conta</button></div>
+    {!api && tab !== 'mine' ? <div className="challenge-card challenge-account"><BookOpen aria-hidden="true" size={24}/><p>Entre na sua conta para criar e copiar desafios.</p><button onClick={onAccount}>Entrar na minha conta</button></div>
       : tab === 'create' || editing ? <ChallengeEditor key={current?.id ?? 'new'} initial={current} busy={busy} onSave={saveRules} cancel={() => { setEditing(false); setTab('mine') }}/>
       : tab === 'community' ? <>
         <label className="challenge-filter">Filtrar por formato<select value={format} onChange={e => {setFormat(e.target.value as typeof format); setPage(1)}}>
@@ -94,8 +126,11 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
           </nav>}
         </>}
       </> : current ? <article className="challenge-detail">
-        <button onClick={() => navigate('mine')} disabled={busy}>Voltar aos meus desafios</button>
-        <h2>{current.rules.name}</h2><p>{formatNames[current.rules.format]} · {current.published ? 'Modelo publicado' : 'Privado'}</p>
+        <button className="challenge-back" onClick={() => {
+          navigate('mine')
+          requestAnimationFrame(() => document.getElementById('personal-challenge-' + current.id)?.focus())
+        }} disabled={busy}><ChevronLeft size={16} aria-hidden="true"/> Voltar aos meus desafios</button>
+        <h2 tabIndex={-1} ref={detailTitle}>{current.rules.name}</h2><p>{formatNames[current.rules.format]} · {current.published ? 'Modelo publicado' : 'Privado'}</p>
         <p>{current.rules.description}</p><p>{current.rules.instructions}</p>
         <div className="challenge-actions"><button disabled={busy} onClick={() => setEditing(true)}>Editar desafio</button>
           <button disabled={busy} onClick={() => void save(gateway => gateway.setPublished(current, !current.published))}>
@@ -113,12 +148,8 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
               </select></label>{book && <span className="an-book"><span className="an-cover" aria-hidden="true"><BookCover title={book.title} coverUrl={book.coverUrl}/></span>{book.title}</span>}
             </div>
           })}{current.rules.format === 'bingo' && <div className="an-free community-free" aria-label="Casa livre"><img src="/marca/icone.png" alt=""/>Paginarium</div>}</div>}
-      </article> : <>
-        {mine.length > 0 && <section aria-label="Desafios pessoais"><h2>Desafios pessoais</h2>
-          <div className="challenge-cards">{mine.map(c => <button className="challenge-card" key={c.id} onClick={() => setActive(c.id)}>
-            <strong>{c.rules.name}</strong><small>{formatNames[c.rules.format]} · {c.published ? 'Modelo publicado' : 'Privado'}</small>
-          </button>)}</div></section>}
-        <Annual books={books} journal={journal} api={api}/>
-      </>}
+      </article> : <Annual books={books} journal={journal} api={api}>
+        {mine.length > 0 && <PersonalChallenges challenges={mine} onOpen={setActive}/>}
+      </Annual>}
   </section>
 }

@@ -1,144 +1,226 @@
 .lunar-challenges {
-  --jr-paper: var(--lunar-paper);
-  --jr-ink: var(--lunar-ink);
-  color: var(--lunar-ink);
+  --challenge-navy: #112536;
+  --challenge-paper: #faf8f2;
+  --challenge-border: #dcd7cb;
+  --challenge-muted: #59625f;
+  --challenge-gold: #d7ad67;
+  --challenge-serif: 'Instrument Serif', Georgia, serif;
+  color: var(--challenge-navy);
+  min-width: 0;
 }
 
-.lunar-challenges > .an-tabs {
-  padding: .4rem;
+.lunar-challenges :is(.challenge-card, .challenge-editor fieldset, .challenge-progress-item, .an-picker, .an-cell, .an-months label) {
+  border: 1px solid var(--challenge-border);
+  border-radius: .65rem;
+  background: var(--challenge-paper);
+}
+.lunar-challenges :is(button, select, summary, a):focus-visible {
+  outline: 2px solid #956629;
+  outline-offset: 3px;
+}
+.lunar-challenges :is(.an-tabs, .challenge-back, .challenge-actions) button { min-height: 44px; }
+.lunar-challenges .challenge-navigation {
+  display: flex;
+  align-items: center;
   gap: .35rem;
-  border: 1px solid var(--lunar-line);
-  border-radius: .8rem;
-  background: #f3eadb;
+  padding: 0 0 .7rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--challenge-border);
 }
-.lunar-challenges .an-tabs button {
-  min-height: 44px;
-  border-color: transparent;
-  color: var(--lunar-ink);
+.lunar-challenges .challenge-navigation button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .45rem .85rem;
+  color: var(--challenge-muted);
+  font-weight: 600;
+  font-size: .85rem;
+  border: 1px solid transparent;
+  border-radius: .4rem;
+  background: transparent;
 }
-.lunar-challenges .an-tabs button:hover:not([aria-pressed=true]) { background: #eadcc4; }
-.lunar-challenges .an-tabs button[aria-pressed=true] {
-  border-color: #344362;
-  background: var(--lunar-night);
-  color: #fff4d8;
-  box-shadow: inset 0 -2px #d7ad677a;
-}
-.lunar-challenges .an-year label { white-space: nowrap; }
-.lunar-challenges .annual > .an-tabs {
-  gap: .3rem;
-  border-color: var(--lunar-line);
-}
-.lunar-challenges .an-feature {
-  padding: clamp(.75rem, 2vw, 1.35rem);
-  border: 1px solid #344462;
+.lunar-challenges .challenge-navigation button:hover { background: #eee9dd; }
+.lunar-challenges .challenge-navigation button[aria-pressed='true'] { color: var(--challenge-navy); background: #e9e5d9; }
+.lunar-challenges .challenge-navigation button:last-child { margin-left: auto; color: var(--challenge-navy); border-color: #bcb8a9; }
+
+.challenge-overview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: clamp(1.2rem, 2.8vw, 2.3rem) clamp(1.3rem, 3vw, 2.7rem);
   border-radius: .85rem;
-  align-items: center;
-  background:
-    radial-gradient(circle at 75% 34%, #d7ad67 0 .8px, transparent 2px),
-    radial-gradient(circle at 71% 73%, #d7ad67a0 0 1px, transparent 2px),
-    radial-gradient(circle at 96% 27%, #fff2cf 0 1px, transparent 2.3px),
-    linear-gradient(108deg, var(--lunar-night), #293d5a);
-  color: var(--lunar-paper);
+  background: var(--challenge-navy);
+  color: var(--challenge-paper);
 }
-.lunar-challenges .an-heading h2,
-.lunar-challenges .an-picker h3,
-.lunar-challenges .an-round h3 {
-  font-family: var(--serif);
-  font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+.challenge-overview > div:first-child { min-width: 0; }
+.challenge-overview h2 {
+  margin: .45rem 0;
+  font: 400 clamp(2.15rem, 3.7vw, 3.55rem)/1 var(--challenge-serif);
+  letter-spacing: -.025em;
 }
-.lunar-challenges .an-feature h2 {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
+.challenge-overview p { color: #e3e0d6; font-size: .93rem; line-height: 1.45; margin: .6rem 0 0; }
+.an-year-picker { display: inline-flex; align-items: center; gap: .25rem; font-size: .82rem; font-weight: 650; }
+.lunar-challenges .an-year-picker select {
+  width: auto;
+  max-width: 6.5rem;
+  min-height: 36px;
+  padding: .2rem .25rem;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  border-color: transparent;
 }
-.lunar-challenges .an-feature svg { flex: none; color: var(--lunar-gold); }
-.lunar-challenges .an-progress {
-  display: grid;
-  gap: .35rem;
-  justify-items: end;
+.challenge-overview .an-year-picker { color: #eac88e; }
+.challenge-overview .an-year-picker select:hover { border-color: #d7ad6766; }
+.challenge-overview select option { background: var(--challenge-paper); color: var(--challenge-navy); }
+.challenge-ring {
   flex: none;
+  width: clamp(5.4rem, 9vw, 8rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border-radius: 50%;
+  background: conic-gradient(var(--challenge-gold) 0 var(--completed), #465560 var(--completed) 100%);
 }
-.lunar-challenges .an-progress span { color: #f2e6cc; font-variant-numeric: tabular-nums; }
-.lunar-challenges .an-progress progress {
-  accent-color: var(--lunar-gold);
-  width: clamp(3.3rem, 10vw, 7rem);
-  height: .45rem;
-}
-.lunar-challenges .an-cell {
-  background: var(--lunar-surface);
-  border-color: var(--lunar-line);
-}
-.lunar-challenges .an-cell:hover { border-color: #aa8051; }
-.lunar-challenges .an-cell.chosen,
-.lunar-challenges .challenge-progress-item.is-complete {
-  background: #f4e6c9;
-  border-color: #bb9561;
-  box-shadow: inset 0 2px #b3874e;
-}
-.lunar-challenges .an-free {
-  color: #fff1cd;
-  border-color: #bd935e;
-  background: radial-gradient(ellipse at 70% 0%, #344a69, var(--lunar-night) 70%);
-}
-.lunar-challenges .an-free img { filter: url('/marca/fundo-transparente.svg#fundo'); }
-.lunar-challenges .an-letters .an-cell > strong {
-  font: 400 clamp(1.4rem, 3vw, 2.2rem)/1 var(--serif);
-}
-.lunar-challenges .an-picker {
-  background: var(--lunar-surface);
-  border-color: #ba9b72;
-  z-index: 2;
-}
-.lunar-challenges .challenge-card,
-.lunar-challenges .challenge-progress-item,
-.lunar-challenges .challenge-editor fieldset {
-  border-color: var(--lunar-line);
-  background: var(--lunar-surface);
-}
-.lunar-challenges .challenge-card > strong { font: 400 1.7rem/1.1 var(--serif); }
-.lunar-challenges .challenge-card > small { color: #785528; }
-.lunar-challenges .an-months label {
-  min-width: 0;
-  padding: .65rem;
-  border: 1px solid var(--lunar-line);
-  border-radius: .55rem;
-  background: var(--lunar-surface);
-}
-.lunar-challenges .an-round { border-top: 1px solid var(--lunar-line); padding-top: .65rem; }
-.lunar-challenges .an-match button[aria-pressed=true] {
-  background: #ecdbb7;
-  border-color: #aa8051;
-  color: var(--lunar-night);
-}
-.lunar-challenges .an-winner {
+.challenge-ring > span {
+  width: 100%;
+  height: 100%;
   display: flex;
-  padding: 1rem;
-  border: 1px solid #a68054;
-  border-radius: .8rem;
-  background: linear-gradient(100deg, var(--lunar-night), #2c3d58);
-  color: var(--lunar-paper);
-  overflow-wrap: anywhere;
-  font-family: var(--serif);
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--challenge-navy);
+  color: #f4e0b6;
+  font: 400 clamp(2rem, 4vw, 3.1rem)/1 var(--challenge-serif);
 }
-.lunar-challenges .an-winner > svg { color: var(--lunar-gold); }
-.lunar-challenges .an-champion { margin-block: .75rem 1.25rem; gap: .75rem; }
+.challenge-ring small { font-size: .48em; align-self: center; margin: .26em 0 0 .05em; }
+
+.lunar-challenges .challenge-categories {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .65rem;
+  margin-block: 1rem 0;
+  border: 0;
+  padding: 0;
+}
+.lunar-challenges .challenge-categories button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  gap: .25rem;
+  padding: .85rem clamp(.65rem, 1.5vw, 1.15rem);
+  color: var(--challenge-navy);
+  background: var(--challenge-paper);
+  border: 1px solid var(--challenge-border);
+  border-radius: .6rem;
+  text-align: left;
+}
+.lunar-challenges .challenge-categories button[aria-pressed='true'] {
+  background: #f2eddf;
+  border-color: #a69372;
+  box-shadow: inset 0 -3px #af8a4f;
+}
+.challenge-categories button:hover, .lunar-challenges .personal-card:hover, .lunar-challenges .an-cell:hover { border-color: #a88a58; }
+.challenge-categories button svg { margin-bottom: .25rem; color: #82602e; }
+.challenge-categories button span { font: 400 clamp(1.1rem, 1.9vw, 1.53rem)/1.15 var(--challenge-serif); }
+.challenge-categories button small, .personal-card > small { font-size: .76rem; line-height: 1.35; color: var(--challenge-muted); }
+
+.lunar-challenges .an-heading {
+  gap: 1rem;
+  align-items: center;
+  margin: 1.4rem 0 .75rem;
+}
+.lunar-challenges :is(.an-heading h2, .an-picker h3, .an-round h3, .challenge-detail h2, .personal-challenges h2, .challenge-editor legend) {
+  font: 400 clamp(1.6rem, 2.6vw, 2.2rem)/1.14 var(--challenge-serif);
+  letter-spacing: -.015em;
+}
+.lunar-challenges .an-heading svg { color: #846434; }
+.an-progress, .personal-card-progress { display: flex; align-items: center; gap: .55rem; }
+.lunar-challenges .an-progress span { font-size: .78rem; white-space: nowrap; }
+.lunar-challenges progress {
+  appearance: none;
+  height: 5px;
+  width: clamp(3.3rem, 8vw, 7rem);
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  color: #92713c;
+  background: #ddd8ca;
+}
+.lunar-challenges progress::-webkit-progress-bar { background: #ddd8ca; }
+.lunar-challenges progress::-webkit-progress-value { background: #92713c; }
+.lunar-challenges progress::-moz-progress-bar { background: #92713c; }
+.lunar-challenges .an-cell.chosen, .lunar-challenges .challenge-progress-item.is-complete { background: #f2ead8; border-color: #ad9163; }
+.lunar-challenges .an-free, .lunar-challenges .an-winner { color: var(--challenge-paper); background: var(--challenge-navy); border-color: var(--challenge-navy); }
+.lunar-challenges .an-free img { filter: url('/marca/fundo-transparente.svg#fundo'); }
+.lunar-challenges .an-letters .an-cell > strong { font: 400 clamp(1.45rem, 2.5vw, 2rem)/1 var(--challenge-serif); }
+.lunar-challenges .an-picker { z-index: 2; border-color: #a79a7d; }
+
+.personal-challenges { margin: 1.3rem 0; }
+.personal-challenges h2, .personal-group h3, .challenge-detail h2 { margin-bottom: .55rem; }
+.personal-group h3 { font-size: .85rem; font-weight: 650; color: var(--challenge-muted); }
+.personal-group + .personal-group { margin-top: .9rem; }
+.personal-group .challenge-cards { margin: .4rem 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.personal-card { cursor: pointer; }
+.personal-card-heading { display: flex; gap: .65rem; justify-content: space-between; align-items: baseline; }
+.personal-card-heading strong { font: 400 1.6rem/1.12 var(--challenge-serif); overflow-wrap: anywhere; }
+.personal-card-heading svg { flex: none; color: #80643c; }
+.personal-card-progress { margin-top: .35rem; }
+.personal-card-progress progress { width: auto; flex: 1; }
+.personal-card-progress > span { font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--challenge-muted); }
+.challenge-back { display: inline-flex; align-items: center; gap: .15rem; }
+.challenge-account { justify-items: start; max-width: 36rem; }
+.challenge-account > svg { color: #80643c; }
+.challenge-detail > small { color: var(--challenge-muted); }
+.lunar-challenges .an-months { gap: .65rem; }
+.lunar-challenges .an-months label { min-width: 0; padding: .7rem; }
+.lunar-challenges .an-round { border-top: 1px solid var(--challenge-border); padding-top: .8rem; }
+.lunar-challenges .an-match button[aria-pressed='true'] { background: #eae0c8; border-color: #a28b60; color: var(--challenge-navy); }
+.lunar-challenges .an-winner { display: flex; padding: 1rem; gap: .75rem; border-radius: .65rem; overflow-wrap: anywhere; font-family: var(--challenge-serif); }
+.lunar-challenges .an-winner > svg, .lunar-challenges .an-champion div span { color: var(--challenge-gold); }
+.lunar-challenges .an-champion { margin-block: .75rem 1.25rem; }
 .lunar-challenges .an-champion .an-cover { flex-basis: 2.8rem; }
 .lunar-challenges .an-champion strong { font-weight: 400; }
-.lunar-challenges .an-champion div span {
-  color: #f1d6a7;
-  margin-right: .15rem;
-}
 
-@media (max-width: 480px) {
-  .lunar-challenges .an-tabs button { padding-inline: .6rem; font-size: .78rem; }
-  .lunar-challenges .an-squares { gap: 4px; }
-  .lunar-challenges .an-squares .an-cell,
-  .lunar-challenges .an-squares .an-free { min-height: 74px; }
-  .lunar-challenges .an-squares .an-cell > strong {
-    font-size: .69rem;
-    line-height: 1.35;
-    hyphens: auto;
+@media (max-width: 700px) {
+  .lunar-challenges .challenge-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
   }
-  .lunar-challenges .an-feature h2 { gap: .35rem; }
-  .lunar-challenges .an-feature h2 svg { width: 16px; }
+  .lunar-challenges .challenge-categories button {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    column-gap: .65rem;
+    row-gap: .15rem;
+    padding: .72rem .8rem;
+  }
+  .challenge-categories button svg { grid-row: span 2; margin: 0; }
+  .lunar-challenges .challenge-categories button:last-child {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .challenge-categories button:last-child svg { grid-row: auto; }
+}
+@media (max-width: 480px) {
+  .lunar-challenges .challenge-navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .18rem; }
+  .lunar-challenges .challenge-navigation button { font-size: .78rem; gap: .25rem; padding-inline: .18rem; }
+  .lunar-challenges .challenge-navigation button:last-child { margin-left: 0; }
+  .challenge-navigation button:not(:last-child) svg { display: none; }
+  .challenge-overview { padding: .9rem 1rem 1.1rem; gap: .55rem; }
+  .challenge-overview h2 { font-size: 2.05rem; }
+  .challenge-overview p { font-size: .82rem; }
+  .challenge-ring { width: 4.6rem; padding: 4px; }
+  .lunar-challenges .an-squares { gap: 4px; }
+  .lunar-challenges .an-squares .an-cell, .lunar-challenges .an-squares .an-free { min-height: 74px; }
+  .lunar-challenges .an-squares .an-cell > strong { font-size: .69rem; line-height: 1.35; hyphens: auto; }
+  .an-progress { gap: .35rem; }
+}
+@media (max-width: 350px) {
+  .challenge-navigation svg { display: none; }
 }
