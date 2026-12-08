@@ -49,7 +49,7 @@ export function Shelf({
   scope: Scope
   onOpen: (book: Book, readingId?: string) => void
   onAdd: () => void
-  onRegister: (book: Book) => void
+  onRegister: (book: Book, readingId?: string) => void
   onCalendar: () => void
   onChallenges: () => void
   onCollection: (scope: 'planned' | 'favorites') => void

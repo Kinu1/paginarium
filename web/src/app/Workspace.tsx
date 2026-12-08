@@ -251,7 +251,7 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
           ) : page === 'shelf' ? (
             <div key="shelf" className="lunar-view">
               <Shelf key={scope} books={books} scope={scope} onOpen={openBook} onAdd={openCatalog}
-                onRegister={book => openBook(book, undefined, 'reading')}
+                onRegister={(book, readingId) => openBook(book, readingId, 'reading')}
                 onCalendar={() => navigate('activity')} onChallenges={() => navigate('annual')}
                 onCollection={nextScope => navigate('shelf', nextScope)} />
             </div>

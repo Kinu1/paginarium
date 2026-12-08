@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { Book } from '../shared/contracts'
 import { api, entrar, leitor, web } from './helpers/leitor'
 
 async function observeSounds(page: Page) {
@@ -24,11 +25,30 @@ test('a estante resume a semana e abre diretamente o registro de leitura', async
   await expect(weekly.getByText('1 dia de leitura nesta semana')).toBeVisible()
   await expect(weekly.getByRole('listitem').filter({ hasText: ', com leitura' })).toHaveCount(1)
   await expect(weekly.getByRole('listitem').filter({ hasText: ', hoje' })).toHaveAttribute('aria-current', 'date')
+  await page.evaluate(() => {
+    const shelfKey = 'paginarium:demo:v1:books'
+    const books: Book[] = JSON.parse(localStorage.getItem(shelfKey)!)
+    const book = books[0]
+    const completed = {
+      ...book.readings[0], id: crypto.randomUUID(), started: '2026-10-01', finished: '2026-10-02', days: [],
+      currentPage: 210, progressPercent: 100,
+    }
+    book.status = 'rereading'
+    book.readings.unshift(completed)
+    localStorage.setItem(shelfKey, JSON.stringify(books))
+    const draft = { ...book, readings: [{ ...completed, review: 'Rascunho de uma leitura anterior.' }, ...book.readings.slice(1)] }
+    localStorage.setItem('paginarium:rascunho:demo:' + encodeURIComponent(book.id), JSON.stringify({
+      base: book, book: draft, readingId: completed.id,
+    }))
+  })
+  await page.reload()
 
   const register = page.getByRole('button', { name: 'Registrar leitura', exact: true })
   await register.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'O atlas das marés' })
   await expect(dialog.getByLabel('Formato da leitura')).toBeFocused()
+  await expect(dialog.getByLabel('Página atual')).toHaveValue('42')
+  await expect(dialog.getByText('Rascunho recuperado neste aparelho.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Fechar ficha' }).click()
   await expect(register).toBeFocused()
 

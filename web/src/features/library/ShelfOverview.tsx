@@ -6,7 +6,7 @@ import { CurrentReading } from './CurrentReading'
 interface ShelfOverviewProps {
   books: Book[]
   onOpen: (book: Book, readingId?: string) => void
-  onRegister: (book: Book) => void
+  onRegister: (book: Book, readingId?: string) => void
   onCalendar: () => void
   onChallenges: () => void
   onCollection: (scope: 'planned' | 'favorites') => void

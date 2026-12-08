@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button'
 
 export function CurrentReading({ book, onOpen, onRegister }: {
   book: Book
-  onOpen: (book: Book) => void
-  onRegister: (book: Book) => void
+  onOpen: (book: Book, readingId?: string) => void
+  onRegister: (book: Book, readingId?: string) => void
 }) {
   const reading = book.readings.filter(item => !item.finished).at(-1)
   const percent = reading?.progressPercent
@@ -29,7 +29,7 @@ export function CurrentReading({ book, onOpen, onRegister }: {
           <i className="lunar-meridian" /><i className="lunar-ecliptic" /><i className="lunar-crescent" />
           <Sparkle className="lunar-star first" /><Sparkle className="lunar-star second" /><Sparkle className="lunar-star third" />
         </div>
-        <button className="current-cover" type="button" onClick={() => onOpen(book)} aria-label={'Ver ficha da leitura em andamento · ' + book.title}>
+        <button className="current-cover" type="button" onClick={() => onOpen(book, reading?.id)} aria-label={'Ver ficha da leitura em andamento · ' + book.title}>
           <BookCover title={book.title} coverUrl={book.coverUrl} />
         </button>
       </div>
@@ -44,7 +44,7 @@ export function CurrentReading({ book, onOpen, onRegister }: {
           </div>
         )}
         <div className="current-action">
-          <Button onClick={() => onRegister(book)}><Feather size={16} aria-hidden="true" />Registrar leitura</Button>
+          <Button onClick={() => onRegister(book, reading?.id)}><Feather size={16} aria-hidden="true" />Registrar leitura</Button>
         </div>
       </div>
     </section>
