@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { BookCover } from '@/components/books/BookCover'
 import { CoverEditor, checkedCoverUrl, originalCover, type CoverChoice } from '@/components/books/CoverEditor'
+import './catalog.css'
 
 interface Props {
   journal: Journal
@@ -124,7 +125,7 @@ export function CatalogDialog({ journal, onOpenBook, onAdd, onClose }: Props) {
       }}
     >
       <DialogContent className="pg-dialog catalog-dialog">
-        <DialogHeader>
+        <DialogHeader className="catalog-heading">
           <span className="dialog-symbol">
             <LibraryBig size={23} />
           </span>

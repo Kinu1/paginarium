@@ -1,0 +1,65 @@
+.pg-dialog.auth-dialog {
+  gap: 0;
+  padding: 0;
+  border-color: #d9d1c2;
+  border-radius: 1.25rem;
+  background: var(--lunar-paper);
+  box-shadow: 0 1.5rem 4rem #0c172e36;
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  padding: 2rem 1rem;
+  background: radial-gradient(ellipse at 45% 85%, #304457, transparent 70%), var(--lunar-night);
+  color: #fbf0d7;
+  font: 400 clamp(2.35rem, 4vw, 3.55rem)/1 var(--serif);
+}
+.auth-brand img { width: clamp(5rem, 10vw, 8rem); height: auto; filter: url('/marca/fundo-transparente.svg#fundo'); }
+.auth-dialog-body {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 4vw, 2.6rem);
+}
+.auth-dialog-body [data-slot='dialog-title'] { font-size: clamp(2.2rem, 4vw, 3rem); }
+.auth-dialog-body [data-slot='dialog-description'] { overflow-wrap: anywhere; }
+.auth-dialog-body .stack-form :is(input, button), .auth-dialog-body .auth-actions button, .auth-dialog-body .google-btn { min-height: 44px; }
+.auth-dialog-body .stack-form button[type='submit'] { background: var(--lunar-night); color: #fff7e7; }
+.auth-dialog-body .text-action { min-height: 44px; color: #664721; }
+.auth-dialog [data-slot='dialog-close'] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  top: .5rem;
+  right: .5rem;
+  border-radius: 50%;
+  background: #f4eee1;
+  color: var(--lunar-ink);
+  opacity: 1;
+}
+.profile-dialog .auth-brand { flex-direction: row; font-size: 2.35rem; padding: 1.3rem 3.4rem; }
+.profile-dialog .auth-brand img { width: 3.25rem; }
+
+@media (min-width: 720px) {
+  .pg-dialog.auth-dialog-split { max-width: min(49rem, calc(100% - 3rem)); grid-template-columns: minmax(0, .78fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 719px) {
+  .auth-dialog .auth-brand { flex-direction: row; font-size: 2.15rem; padding: .95rem 3.35rem; }
+  .auth-dialog .auth-brand img { width: 2.85rem; }
+}
+
+@media (max-width: 370px) {
+  .auth-dialog .auth-brand { justify-content: flex-start; padding-inline: 1.15rem 3.65rem; font-size: 1.95rem; }
+  .auth-dialog .auth-brand img { width: 2.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-dialog.auth-dialog { animation: none; }
+}
