@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, ChevronRight, Heart } from 'lucide-react'
+import { BookOpen, BookOpenCheck, CalendarDays, ChevronRight, Flame, Heart, Layers, Moon, TrendingUp, type LucideIcon } from 'lucide-react'
 import type { Book, Reading } from '@contracts/contracts'
 import { BookCover } from '@/components/books/BookCover'
 import { formats } from '@/journal/readingLabels'
 import { Calendar } from './Calendar'
 import { Moons } from './MoonRating'
-import { activityByDay, completedByWork, formattedDate, ratingText, type HistoryFilter } from './model'
+import { activityByDay, completedByWork, dateKey, formattedDate, formattedMonth, ratingText, type HistoryFilter } from './model'
+import { activitySummary, annualSummary } from './historySummary'
 import './activity.css'
 import './history.css'
 
@@ -20,7 +21,17 @@ function initialFilter(): HistoryFilter {
   return { year: new Date().getFullYear(), month: '', format: '', tags: [], rating: '', favorite: false }
 }
 
+const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+
+function Metric({ label, value, icon: Icon }: { label: string; value: string | number; icon: LucideIcon }) {
+  return <div className="jr-metric">
+    <dt><Icon aria-hidden="true" size={18} strokeWidth={1.5} /><span>{label}</span></dt>
+    <dd>{value}</dd>
+  </div>
+}
+
 function AnnualActivity({ year, months, selectedDay, chooseDay }: { year: number; months: Activity[]; selectedDay: string; chooseDay: (day: string) => void }) {
+  const today = dateKey()
   return <div className="jr-year-activity">{months.map((days, index) => {
     const prefix = year + '-' + String(index + 1).padStart(2, '0')
     const total = new Date(year, index + 1, 0).getDate()
@@ -36,8 +47,9 @@ function AnnualActivity({ year, months, selectedDay, chooseDay }: { year: number
           const date = prefix + '-' + String(offset + 1).padStart(2, '0')
           return days.has(date)
             ? <button key={date} type="button" aria-label={formattedDate(date) + ', com atividade'}
+                aria-current={date === today ? 'date' : undefined}
                 className={date === selectedDay ? 'jr-mini-selected' : undefined} onClick={() => chooseDay(date)}>{offset + 1}</button>
-            : <span key={date}>{offset + 1}</span>
+            : <span key={date} aria-current={date === today ? 'date' : undefined}>{offset + 1}</span>
         })}
       </div>
     </section>
@@ -52,6 +64,7 @@ function DayReadings({ day, entries, onOpen, monthly }: {
 }) {
   return <section className="jr-day-readings" aria-label="Leituras do dia">
     <header aria-live="polite">
+      {day && <span className="jr-day-label">Leituras do dia</span>}
       <h2 className="jr-results">{day ? formattedDate(day) : 'Sem atividade neste ' + (monthly ? 'mês' : 'ano')}</h2>
       {day && <p>{entries.length} {entries.length === 1 ? 'leitura registrada' : 'leituras registradas'}</p>}
     </header>
@@ -69,6 +82,12 @@ function DayReadings({ day, entries, onOpen, monthly }: {
   </section>
 }
 
+function reviewExcerpt(review: string) {
+  const text = review.trim().replace(/\s+/g, ' ')
+  if (text.length <= 180) return text
+  return text.slice(0, 180).replace(/\s+\S*$/, '') + '…'
+}
+
 export function History({ books, onOpen, mode, visible }: {
   books: Book[]
   onOpen: OpenBook
@@ -84,7 +103,7 @@ export function History({ books, onOpen, mode, visible }: {
       monthView.current?.querySelector<HTMLButtonElement>('.jr-day.current')?.focus()
       focusChosenDay.current = false
     }
-  }, [visible, filter.month])
+  }, [visible, filter.month, activeDay])
   if (!visible) return null
 
   const tags = [...new Set(books.flatMap(book => book.tags))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
@@ -103,7 +122,12 @@ export function History({ books, onOpen, mode, visible }: {
     ? monthNames.map((_, index) => activityByDay(books, filter, filter.year + '-' + String(index + 1).padStart(2, '0')))
     : []
   const activities = !finished && filter.month ? activityByDay(books, filter, monthKey) : new Map(months.flatMap(month => [...month]))
-  const selectedDay = activities.has(activeDay) ? activeDay : [...activities.keys()].sort().at(-1) ?? ''
+  const activity = activitySummary(activities)
+  const yearSummary = finished ? annualSummary(books, filter.year) : null
+  const selectedDay = activities.has(activeDay) ? activeDay : activity.dates.at(-1) ?? ''
+  const today = dateKey()
+  const calendarMonth = filter.month ? monthKey : selectedDay ? selectedDay.slice(0,7)
+    : filter.year === Number(today.slice(0,4)) ? today.slice(0,7) : filter.year + '-01'
   const filtered = Boolean(filter.tags.length || filter.rating || filter.format || filter.favorite || filter.month)
 
   function update(patch: Partial<HistoryFilter>) {
@@ -111,12 +135,30 @@ export function History({ books, onOpen, mode, visible }: {
     setActiveDay('')
   }
   function chooseDay(day: string) {
+    if (activeDay === day && filter.month === day.slice(5, 7)) {
+      monthView.current?.querySelector<HTMLButtonElement>('.jr-day.current')?.focus()
+      return
+    }
     focusChosenDay.current = true
     update({ month: day.slice(5, 7) })
     setActiveDay(day)
   }
 
   return <section className="jr-history jr-lunar-history" aria-label={finished ? 'Conclusões' : 'Atividade de leitura'}>
+    <section className="jr-summary" aria-label={finished ? 'Resumo anual' : 'Resumo da atividade'}>
+      <h2>{finished ? 'Resumo de ' + filter.year : 'Ritmo de leitura'}
+        {!finished && <small>{filter.month ? formattedMonth(monthKey) : filter.year}</small>}
+      </h2>
+      <dl className="jr-metrics">{yearSummary ? <>
+        <Metric icon={BookOpenCheck} label="Livros distintos" value={yearSummary.works} />
+        <Metric icon={Layers} label="Leituras concluídas" value={yearSummary.readings} />
+        <Metric icon={Moon} label="Média em luas" value={yearSummary.averageRating === null ? '—' : decimal.format(yearSummary.averageRating)} />
+      </> : <>
+        <Metric icon={CalendarDays} label="Dias com leitura" value={activity.dates.length} />
+        <Metric icon={Flame} label="Maior sequência" value={activity.longest + (activity.longest === 1 ? ' dia' : ' dias')} />
+        <Metric icon={TrendingUp} label="Leituras por dia ativo" value={activity.average === null ? '—' : decimal.format(activity.average)} />
+      </>}</dl>
+    </section>
     <div className="jr-filter-panel" role="group" aria-label="Filtros">
       <div className="jr-filters">
         <label>Ano<select aria-label="Ano" value={filter.year} onChange={event => update({ year: Number(event.target.value) })}>
@@ -156,12 +198,16 @@ export function History({ books, onOpen, mode, visible }: {
               <span className="jr-cover-art" aria-hidden="true"><BookCover title={book.title} coverUrl={book.coverUrl} /></span>
               {reading.favorite && <span className="jr-cover-favorite" role="img" aria-label="Favorito"><Heart aria-hidden="true" size={15} fill="currentColor" /></span>}
             </span>
-            <strong>{book.title}</strong>
-            <span className="jr-history-author">{book.author}</span>
+            <span className="jr-history-content">
+            <span className="jr-history-date"><CalendarDays size={13} aria-hidden="true" />{formattedDate(reading.finished!)}</span>
+            <strong>{book.title}</strong><span className="jr-history-author">{book.author}</span>
             <span className="jr-history-rating" role="img" aria-label={ratingText(reading.rating)}>
               {reading.rating === null ? 'Sem nota' : <><Moons value={reading.rating} /><span aria-hidden="true">{reading.rating.toLocaleString('pt-BR')}</span></>}
             </span>
-            <small>{entries.length > 1 ? entries.length + ' leituras no período' : formattedDate(reading.finished!)}</small>
+            <small className="jr-history-format">{formats[reading.format]}</small>
+            {entries.length > 1 && <small>{entries.length} leituras no período</small>}
+            {reading.review.trim() && <span className="jr-history-excerpt">{reviewExcerpt(reading.review)}</span>}
+            </span>
           </button>
         })}</div>}
     </> : <>
@@ -169,12 +215,26 @@ export function History({ books, onOpen, mode, visible }: {
         ? activities.size + (activities.size === 1 ? ' dia com leitura' : ' dias com leitura')
         : 'Atividade em ' + filter.year}</h2>
       <div className={'jr-activity-layout' + (filter.month ? ' jr-month-activity' : '')} ref={monthView}>
-        {filter.month
-          ? <Calendar activity month={monthKey} selected={new Set(activities.keys())} activeDay={selectedDay} onDay={setActiveDay}
-              onMonth={month => update({ year: Number(month.slice(0, 4)), month: month.slice(5) })} />
-          : <AnnualActivity year={filter.year} months={months} selectedDay={selectedDay} chooseDay={chooseDay} />}
-        <DayReadings day={selectedDay} entries={activities.get(selectedDay) ?? []} onOpen={onOpen} monthly={Boolean(filter.month)} />
+        <Calendar activity month={calendarMonth} selected={new Set(activities.keys())} activeDay={selectedDay}
+          onDay={filter.month ? setActiveDay : chooseDay}
+          onMonth={month => update({ year: Number(month.slice(0, 4)), month: month.slice(5) })} />
+        <div className="jr-activity-sidebar">
+          <DayReadings day={selectedDay} entries={activities.get(selectedDay) ?? []} onOpen={onOpen} monthly={Boolean(filter.month)} />
+          {activity.dates.length > 1 && <section className="jr-recent">
+            <h3>Últimos dias de leitura</h3>
+            <ol>{activity.dates.slice(-4).reverse().map(day => {
+              const count = activities.get(day)!.length
+              return <li key={day}><button type="button" onClick={() => chooseDay(day)} aria-label={'Ver leituras de ' + formattedDate(day)}>
+                <time dateTime={day}>{formattedDate(day)}</time><span>{count} {count === 1 ? 'leitura' : 'leituras'}</span>
+              </button></li>
+            })}</ol>
+          </section>}
+        </div>
       </div>
+      {!filter.month && <details className="jr-year-overview">
+        <summary>Calendário anual de {filter.year}</summary>
+        <AnnualActivity year={filter.year} months={months} selectedDay={selectedDay} chooseDay={chooseDay}/>
+      </details>}
     </>}
   </section>
 }
