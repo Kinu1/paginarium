@@ -30,7 +30,7 @@ for (const width of [390, 1440]) {
       await date.click()
       await page.getByRole('button', { name: /A casa das peônias/ }).click()
       const ficha = page.getByRole('dialog')
-      await ficha.getByRole('button', { name: '1 dia registrado', exact: true }).click()
+      await ficha.getByRole('button', { name: 'Registrar dias de leitura', exact: true }).click()
       await ficha.getByRole('button', { name: '1 de setembro de 2026', exact: true }).click()
       await ficha.getByRole('button', { name: 'Salvar ficha' }).click()
       await expect(page.getByRole('heading', { name: 'Sem atividade neste mês' })).toBeVisible()

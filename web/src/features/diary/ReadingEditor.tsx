@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Bookmark, CalendarDays, Feather } from 'lucide-react'
 import type { Reading } from '@contracts/contracts'
 import { formats } from '@/journal/readingLabels'
@@ -9,8 +9,8 @@ import { dateKey, formattedDate } from './model'
 
 export function ReadingEditor({ reading, update }: { reading: Reading; update: (patch: Partial<Reading>) => void }) {
   const today = dateKey()
-  const [month, setMonth] = useState(() => (reading.finished || reading.days.at(-1) || today).slice(0, 7))
-  const [calendarShown, setCalendarShown] = useState(false)
+  const [month, setMonth] = useState<string | null>(null)
+  const calendarId = useId()
   const [monthOnly, setMonthOnly] = useState(reading.finished?.length === 7)
   const [emptyEbookMode, setEmptyEbookMode] = useState<'pages' | 'percentage'>('pages')
   const ebookMode = hasReadingPages(reading) ? 'pages' : reading.progressPercent !== null ? 'percentage' : emptyEbookMode
@@ -23,6 +23,8 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
     ? dateKey(new Date(Number(reading.finished.slice(0, 4)), Number(reading.finished.slice(5)), 0))
     : reading.finished
   const latestDay = finishLimit && finishLimit < today ? finishLimit : today
+  const firstMonth = (lastActiveDay || reading.finished || today).slice(0, 7)
+  const countLabel = days.size === 0 ? 'Dias não registrados' : days.size + (days.size === 1 ? ' dia registrado' : ' dias registrados')
   function changeFormat(format: Reading['format']) {
     setEmptyEbookMode('pages')
     const keepPages = format !== 'audio' && !directProgress
@@ -68,17 +70,20 @@ export function ReadingEditor({ reading, update }: { reading: Reading; update: (
         <label>Formato da leitura<select data-reading-start value={reading.format} onChange={e => changeFormat(e.target.value as Reading['format'])}>
           {Object.entries(formats).map(([key, text]) => <option value={key} key={key}>{text}</option>)}
         </select></label>
-        <div className="jr-field"><span>Dias de leitura</span>
-          <button className="jr-calendar-toggle" type="button" aria-expanded={calendarShown} onClick={() => setCalendarShown(!calendarShown)}>
-            {reading.days.length === 0 ? 'Dias não registrados' : reading.days.length + (reading.days.length === 1 ? ' dia registrado' : ' dias registrados')}
-            <span aria-hidden="true">{calendarShown ? '−' : '+'}</span>
+        <div className="jr-field"><span id={calendarId + '-count'}>{countLabel}</span>
+          <button className="jr-calendar-toggle" type="button" aria-expanded={month !== null} aria-controls={calendarId}
+            aria-describedby={calendarId + '-count'} onClick={() => setMonth(month ? null : firstMonth)}>
+            Registrar dias de leitura
+            <span aria-hidden="true">{month ? '−' : '+'}</span>
           </button>
         </div>
       </div>
       <label>Data de início<input type="date" min="1000-01-01" max={latestDay} value={reading.started ?? ''}
         onChange={e=>update({started:e.target.value || null})}/></label>
-      {calendarShown && <Calendar month={month} onMonth={setMonth} selected={days} onDay={toggleDay}
-        latestDay={latestDay} />}
+      <div id={calendarId} hidden={!month}>
+        {month && <Calendar month={month} onMonth={setMonth} selected={days} onDay={toggleDay}
+          earliestDay={reading.started ?? undefined} latestDay={latestDay} />}
+      </div>
     </section>
     <fieldset className="lunar-progress-block">
       <legend><Bookmark size={15} aria-hidden="true" />Progresso</legend>
