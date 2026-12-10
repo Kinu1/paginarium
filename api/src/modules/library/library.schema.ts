@@ -3,7 +3,7 @@ import { z } from "zod";
 import { bookIssues, readingIssues } from "./reading-policy.js";
 
 import { parse, uuid } from "../../platform/http/validation.js";
-import { workKey, editionKey } from "../catalog/catalog.schema.js";
+import { workKey, libraryEditionKey } from "../catalog/catalog.schema.js";
 const year = z.number().int().min(1).max(9999);
 const monthPattern = /^([0-9]{4})-(0[1-9]|1[0-2])$/;
 const dayPattern = /^([0-9]{4})-(0[1-9]|1[0-2])-([0-9]{2})$/;
@@ -30,7 +30,7 @@ export const createBook = z.strictObject({
   author: z.string().trim().min(1).max(500),
   coverUrl: cover.nullish(),
   workKey: workKey.nullish(),
-  editionKey: editionKey.nullish(),
+  editionKey: libraryEditionKey.nullish(),
 });
 const revisionNumber = z.number().int().min(1).max(2147483646);
 export const patchBook = createBook
