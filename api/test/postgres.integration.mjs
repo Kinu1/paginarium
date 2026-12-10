@@ -256,6 +256,7 @@ test("capa privada, metadados versionados, progresso e remoção atômica dos v�
   const chosen = await library.saveYear(owner, 2031, {
     ...year,
     squares: { one: "*", two: book.id },
+    squareLabels: { 0: "Leitura personalizada" },
     letters: { M: book.id },
     colors: { Azul: book.id },
     monthly: { 1: book.id },
@@ -285,6 +286,7 @@ test("capa privada, metadados versionados, progresso e remoção atômica dos v�
   assert.deepEqual(await library.year(owner, 2031), {
     revision: chosen.revision + 1,
     squares: { one: "*" },
+    squareLabels: { 0: "Leitura personalizada" },
     letters: {},
     colors: {},
     monthly: {},
