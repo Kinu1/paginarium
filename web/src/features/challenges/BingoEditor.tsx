@@ -36,6 +36,11 @@ export function BingoEditor({ year, initial, journal, onState, onClose }: Props)
     if (step !== 'edit') feedback.current?.focus()
   }, [step])
 
+  function close() {
+    dialog.current?.close()
+    onClose()
+  }
+
   async function readLatest() {
     setBusy(true)
     setError('')
@@ -65,7 +70,7 @@ export function BingoEditor({ year, initial, journal, onState, onClose }: Props)
     setBusy(true)
     try {
       onState(await journal.saveYear(year, { ...base, squareLabels }))
-      onClose()
+      close()
     } catch (reason) {
       if (reason instanceof ConflictError) setStep('conflict')
       else setError('Não foi possível salvar os textos. Suas alterações continuam aqui.')
@@ -75,7 +80,7 @@ export function BingoEditor({ year, initial, journal, onState, onClose }: Props)
   }
 
   return <dialog ref={dialog} className="an-label-editor" aria-labelledby="an-label-title"
-    onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
+    onCancel={event => { event.preventDefault(); if (!busy) close() }}>
     <form onSubmit={save}>
       <header>
         <h2 id="an-label-title">Textos do bingo de {year}</h2>
@@ -102,7 +107,7 @@ export function BingoEditor({ year, initial, journal, onState, onClose }: Props)
         {error && <p role="alert">{error}</p>}
       </div>
       <footer>
-        <button type="button" disabled={busy} onClick={onClose}>{step === 'review' ? 'Manter versão atual' : 'Cancelar'}</button>
+        <button type="button" disabled={busy} onClick={close}>{step === 'review' ? 'Manter versão atual' : 'Cancelar'}</button>
         {step === 'conflict' ? <button type="button" className="an-label-primary" disabled={busy} onClick={readLatest}>Ver versão atual</button>
           : <button type="submit" className="an-label-primary" disabled={busy || !changed.length}>
             {step === 'review' ? 'Reaplicar minhas alterações' : 'Salvar textos'}

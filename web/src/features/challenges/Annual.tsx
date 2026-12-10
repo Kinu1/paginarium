@@ -124,7 +124,7 @@ function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:
             : value && <small><Check aria-hidden="true" size={13}/>{value==='*'?'Concluído':'Livro indisponível'}</small>}</button>;
       })}</div>
       {editingLabels && <BingoEditor year={year} journal={journal} initial={state} onState={setState} onClose={()=>{
-        setEditingLabels(false); requestAnimationFrame(()=>editButton.current?.focus());
+        setEditingLabels(false); editButton.current?.focus();
       }}/>}
       {selection&&<section className="an-picker"><h3>{selection.label}</h3><label>Vincular um livro da estante<select autoFocus disabled={busy} defaultValue={state[selection.group][selection.key]||''} key={selection.group+selection.key}
         onChange={e=>void select(selection.group,selection.key,e.target.value)}>
