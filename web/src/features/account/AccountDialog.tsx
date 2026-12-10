@@ -85,7 +85,7 @@ export function AccountDialog({ user, pending, onClose, onUserChange, initialErr
     >
       <DialogContent className={'pg-dialog auth-dialog ' + (user ? 'profile-dialog' : 'auth-dialog-split')} showCloseButton={!pending && !busy}>
         <div className="auth-brand" aria-hidden="true">
-          <img src="/marca/icone.png" alt="" />
+          <img src="/marca/paginarium.svg" alt="" />
           <span>Paginarium</span>
         </div>
         <div className="auth-dialog-body">

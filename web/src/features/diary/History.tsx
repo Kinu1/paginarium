@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, BookOpenCheck, CalendarDays, ChevronRight, Flame, Heart, Layers, Moon, TrendingUp, type LucideIcon } from 'lucide-react'
+import { BookOpen, BookOpenCheck, CalendarDays, ChevronRight, Circle, Flame, Heart, Layers, TrendingUp, type LucideIcon } from 'lucide-react'
 import type { Book, Reading } from '@contracts/contracts'
 import { BookCover } from '@/components/books/BookCover'
 import { formats } from '@/journal/readingLabels'
@@ -152,7 +152,7 @@ export function History({ books, onOpen, mode, visible }: {
       <dl className="jr-metrics">{yearSummary ? <>
         <Metric icon={BookOpenCheck} label="Livros distintos" value={yearSummary.works} />
         <Metric icon={Layers} label="Leituras concluídas" value={yearSummary.readings} />
-        <Metric icon={Moon} label="Média em luas" value={yearSummary.averageRating === null ? '—' : decimal.format(yearSummary.averageRating)} />
+        <Metric icon={Circle} label="Média em luas" value={yearSummary.averageRating === null ? '—' : decimal.format(yearSummary.averageRating)} />
       </> : <>
         <Metric icon={CalendarDays} label="Dias com leitura" value={activity.dates.length} />
         <Metric icon={Flame} label="Maior sequência" value={activity.longest + (activity.longest === 1 ? ' dia' : ' dias')} />

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="28 18 176 188">
+  <title>Paginarium</title>
+  <style>
+    @media (max-width: 24px) {
+      .contorno { stroke-width: 6; }
+      .paginas { stroke-width: 4; }
+      .detalhe { display: none; }
+    }
+  </style>
+  <g fill="none" stroke="#f5dfb5" stroke-linecap="round" stroke-linejoin="round">
+    <path class="contorno" stroke-width="3.8"
+      d="M40 135C29 95 61 51 105 40C84 57 69 83 73 105M40 135C49 178 89 203 132 195C161 189 184 169 193 137C185 148 179 153 173 157"/>
+    <path class="contorno" stroke-width="3.7"
+      d="M96 170C96 149 84 130 57 116L92 92C111 103 121 120 120 134M96 170C108 142 132 114 169 111L161 129C134 131 109 151 96 170Z"/>
+    <path class="paginas" stroke-width="3"
+      d="M64 120L51 125C73 134 90 151 96 170C116 151 138 139 163 138L172 118L166 119M55 127L42 134C61 144 77 158 86 168C87 182 101 185 108 177L164 177L178 136L171 129M101 171C117 162 142 154 164 157L173 132"/>
+    <path class="detalhe" stroke-width="2.1"
+      d="M48 131C69 140 85 154 96 170C115 154 139 147 163 147L172 126M44 136C64 146 81 161 96 170C116 163 139 162 162 168L176 135M90 168C93 178 102 180 108 173L162 173"/>
+  </g>
+  <g fill="#f5dfb5">
+    <path d="M139 48L141 54L147 56L141 58L139 64L137 58L131 56L137 54ZM175 62L177 68L183 70L177 72L175 78L173 72L167 70L173 68ZM147 89L149 94L154 96L149 98L147 103L145 98L140 96L145 94Z"/>
+    <path class="detalhe" d="M167 22L168.5 25.5L172 27L168.5 28.5L167 32L165.5 28.5L162 27L165.5 25.5ZM113 82L114.5 86L119 88L114.5 89.5L113 94L111.5 89.5L107 88L111.5 86Z"/>
+    <circle class="detalhe" cx="156" cy="41" r="1.7"/>
+    <circle class="detalhe" cx="149" cy="74" r="2"/>
+    <circle class="detalhe" cx="130" cy="78" r="1.5"/>
+    <circle class="detalhe" cx="174" cy="84" r="1.7"/>
+    <circle class="detalhe" cx="121" cy="105" r="1.5"/>
+    <circle class="detalhe" cx="161" cy="97" r="1.4"/>
+  </g>
+</svg>

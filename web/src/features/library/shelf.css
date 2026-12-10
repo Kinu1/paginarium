@@ -297,7 +297,7 @@
 .lunar-library .st-read { background: #f1e7d4; color: #6f512e; }
 .lunar-library .st-abandoned { background: #eee3df; color: #754c3c; }
 .shelf-book-rating { display: inline-flex; align-items: center; gap: .19rem; font-size: .74rem; font-weight: 600; color: #665232; }
-.shelf-book-rating svg { fill: #c09b60; stroke: #836539; stroke-width: 1.4; }
+.shelf-book-rating .jr-moons { color: #815b2d; font-size: .66rem; gap: .13em; }
 .lunar-library .favorite-pin { background: #f9ecd4; color: #6a4c39; }
 .lunar-library .empty-shelf { border-color: var(--shelf-line); min-height: 12rem; align-content: center; }
 .lunar-library .shelf-section :is(button, select):focus-visible, .lunar-library .shelf-search:focus-within {

@@ -1,14 +1,17 @@
 import { useId } from 'react'
-import { Moon } from 'lucide-react'
 import { ratingText } from './model'
 
 export function Moons({ value }: { value: number | null }) {
   return <span className="jr-moons" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => {
     const level = Math.min(1, Math.max(0, (value ?? 0) - n))
     return <span key={n} className="jr-luna">
-      <Moon aria-hidden="true" strokeWidth={1.4} />
-      <Moon aria-hidden="true" strokeWidth={1.4} fill="currentColor"
-        style={{clipPath:'inset(0 ' + (100 - level * 100) + '% 0 0)'}} />
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4">
+        <circle cx="10" cy="10" r="9" />
+      </svg>
+      <svg viewBox="0 0 20 20" fill="currentColor"
+        style={{ clipPath: 'inset(0 ' + (100 - level * 100) + '% 0 0)' }}>
+        <circle cx="10" cy="10" r="9" />
+      </svg>
     </span>
   })}</span>
 }

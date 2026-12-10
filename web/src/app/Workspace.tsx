@@ -124,7 +124,7 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
           onClick={() => navigate('shelf')}
           aria-label="Paginarium, abrir minha estante"
         >
-          <img src="/marca/icone.png" alt="" />
+          <img src="/marca/paginarium.svg" alt="" />
           <span>Paginarium</span>
         </button>
         <nav aria-label="Navegação principal" className="side-nav">
@@ -169,7 +169,7 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
       <main className="workspace" id="conteudo">
         <div className="utility-bar">
           <span className="mobile-brand">
-            <img src="/marca/icone.png" alt="" />
+            <img src="/marca/paginarium.svg" alt="" />
             Paginarium
           </span>
           <span className="journal-label">
