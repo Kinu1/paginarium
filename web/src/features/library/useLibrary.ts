@@ -61,7 +61,7 @@ export function useLibrary(journal: Journal, notify: (message: string) => void) 
   async function add(book: CatalogBook, file?: File) {
     const saved = await journal.add(book, file)
     replace(saved)
-    notify('Livro na sua estante.')
+    notify(books.some(item => item.id === saved.id) ? 'Este livro já está na sua estante. Ficha aberta.' : 'Livro na sua estante.')
     return saved
   }
   async function editBook(book: Book, metadata: BookMetadata, file?: File) {

@@ -49,7 +49,8 @@ function personalYear(year: number): YearState {
 }
 export const demoJournal: Journal = {
   list: async () => shelf(),
-  search: async (q) => demoCatalog.filter((b) => fold(b.title + ' ' + b.author).includes(fold(q))),
+  catalogSources: async () => ({ googleBooks: false }),
+  search: async (q) => [{ source: 'demo', status: 'ok', books: demoCatalog.filter((b) => fold(b.title + ' ' + b.author).includes(fold(q))) }],
   editions: async (b) => [b],
   add: async (data, file) =>
     exclusive(shelfKey, async () => {
