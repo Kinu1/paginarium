@@ -49,3 +49,41 @@
 @media(max-width:480px){.an-match .an-book{align-items:flex-start;flex-direction:column}.an-match button{padding:.65rem}.an-match .an-cover{width:3.25rem;flex-basis:auto}.an-colors{grid-template-columns:repeat(2,minmax(0,1fr))}.an-colors .an-book{flex-direction:column;align-items:flex-start}.an-colors .an-cover{width:3.25rem;flex-basis:auto}}
 @media(max-width:640px){.an-picker{bottom:5rem}.an-squares{gap:3px}.an-squares .an-cell,.an-free{padding:.28rem .12rem;min-height:64px}.an-squares .an-cell strong{font-size:.76rem}.an-letters{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:480px){.an-colors .an-book{flex-direction:row;align-items:center}.an-colors .an-cover{width:2.3rem;flex:0 0 2.3rem}}
+
+.annual .an-edit-labels, .an-label-editor button {
+  min-height: 44px; padding: .45rem .85rem; border: 1px solid #b9b6a8;
+  border-radius: .45rem; background: #faf8f2; color: #112536; font-size: .875rem; font-weight: 600;
+}
+.annual .an-edit-labels { margin-left: auto; }
+.an-label-editor {
+  position: fixed; inset: 0; margin: auto; width: min(45rem, calc(100% - 1.5rem));
+  max-height: min(48rem, 90dvh); padding: 0; border: 1px solid #dcd7cb;
+  border-radius: .8rem; color: #112536; background: #faf8f2;
+}
+.an-label-editor::backdrop { background: #11253699; }
+.an-label-editor form { display: flex; flex-direction: column; max-height: min(47.8rem, 89.5dvh); }
+.an-label-editor header, .an-label-editor footer, .an-label-scroll { padding: 1rem 1.3rem; }
+.an-label-editor header { border-bottom: 1px solid #dcd7cb; }
+.an-label-editor h2 { margin: 0; font: 400 2rem/1.12 'Instrument Serif', Georgia, serif; }
+.an-label-editor p { margin: .4rem 0 0; font-size: .9rem; }
+.an-label-editor h3 { margin: 0; font-size: 1.12rem; font-weight: 600; }
+.an-label-scroll { overflow: auto; overscroll-behavior: contain; }
+.an-label-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.an-label-fields label { display: grid; gap: .3rem; font-size: .8rem; font-weight: 600; }
+.an-label-fields input {
+  width: 100%; min-height: 44px; font: inherit; font-size: 1rem; font-weight: 400;
+  padding: .5rem .65rem; border: 1px solid #aaa99d; border-radius: .4rem; background: #fffdf8;
+}
+.an-label-editor :is(button,input):focus-visible { outline: 2px solid #886024; outline-offset: 2px; }
+.an-label-editor footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; border-top: 1px solid #dcd7cb; }
+.an-label-editor .an-label-primary { background: #112536; color: #faf8f2; }
+.an-label-editor button:disabled { opacity: .6; cursor: default; }
+.an-compare-labels { list-style: none; margin: .6rem 0 0; padding: 0; }
+.an-compare-labels li { display: grid; gap: .15rem; padding: .55rem 0; border-bottom: 1px solid #dcd7cb; overflow-wrap: anywhere; }
+.an-compare-labels strong { font-size: .8rem; }
+.an-local-label { color: #70511f; font-weight: 600; }
+@media(max-width:560px) {
+  .an-label-fields { grid-template-columns: 1fr; }
+  .an-label-editor header, .an-label-editor footer, .an-label-scroll { padding: .8rem; }
+  .annual .an-heading:has(.an-edit-labels) { flex-wrap: wrap; gap: .5rem; }
+}

@@ -100,6 +100,10 @@ const choices = (max: number, mark = false) =>
 export const updateYear = z.strictObject({
   revision: z.number().int().min(0).max(2147483646),
   squares: choices(25, true),
+  squareLabels: z.record(
+    z.string().regex(/^(?:[0-9]|1[013-9]|2[0-4])$/),
+    z.string().trim().min(1).max(300),
+  ).optional(),
   letters: choices(26),
   colors: choices(16),
   monthly: choices(12),

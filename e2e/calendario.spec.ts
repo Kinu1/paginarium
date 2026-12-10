@@ -39,7 +39,7 @@ for (const width of [390, 1440]) {
       await page.goto('/')
       await page.getByRole('button', { name: 'Desafios', exact: true }).click()
       await expect(page.locator('.an-free')).toHaveText('Paginarium')
-      await expect(page.locator('.an-free img')).toHaveAttribute('src', '/marca/icone.png')
+      await expect(page.locator('.an-free img')).toHaveAttribute('src', '/marca/paginarium.svg')
       for (const [tab, tile] of [['Bingo','Autoria brasileira'], ['De A a Z','A']]) {
         await page.getByRole('button', { name: tab, exact: true }).click()
         await page.getByRole('button', { name: tile, exact: true }).click()

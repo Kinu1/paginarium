@@ -4,12 +4,13 @@ import type { Book, YearState } from '@contracts/contracts';
 import type { Journal } from '@/journal/Journal';
 import { BookCover } from '@/components/books/BookCover';
 import { CompetitionPanel } from './Competition';
+import { BingoEditor } from './BingoEditor';
 import type { ChallengesApi } from './challengesApi'
 import { annualProgress, bracket, colors, inMonth, letters, months, squares } from './model';
 import './annual.css';
 
 type Props = {books: Book[]; journal: Journal; api: ChallengesApi | null; children?: ReactNode};
-type Group = keyof Omit<YearState,'revision'>;
+type Group = keyof Omit<YearState,'revision' | 'squareLabels'>;
 type Category = 'Bingo' | 'De A a Z' | 'Arco-íris' | 'Favoritos' | 'Competição';
 const categories: Category[] = ['Bingo','De A a Z','Arco-íris','Favoritos','Competição'];
 const categoryIcons = { Bingo: Grid2X2, 'De A a Z': Type, 'Arco-íris': Palette, Favoritos: Heart, Competição: Trophy };
@@ -35,6 +36,8 @@ export function Annual({books,journal,api,children}: Props) {
 function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:number;yearPicker:ReactNode}) {
   const [state,setState] = useState<YearState|null>(null);
   const [category,setCategory] = useState<Category>('Bingo');
+  const [editingLabels,setEditingLabels] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
   const [selection,setSelection] = useState<{group:Group,key:string,label:string}|null>(null);
   const choiceButton = useRef<HTMLButtonElement|null>(null);
   const [busy,setBusy] = useState(false);
@@ -67,7 +70,7 @@ function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:
   const tournament=bracket(nominees,state.rounds);
   const winner = booksById.get(tournament.winner);
   const group = category==='Bingo' ? 'squares' : category==='De A a Z' ? 'letters' : 'colors';
-  const items=category==='Bingo'?squares:category==='De A a Z'?letters:Object.keys(colors);
+  const items=category==='Bingo'?squares.map((text, i) => state.squareLabels?.[i] ?? text):category==='De A a Z'?letters:Object.keys(colors);
   const progress = annualProgress(state);
   const done = progress.squares.done + progress.letters.done + progress.colors.done;
   const total = progress.squares.total + progress.letters.total + progress.colors.total;
@@ -97,6 +100,9 @@ function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:
     {category==='Competição' ? <CompetitionPanel books={books} api={api}/> : category!=='Favoritos' ? <>
       <div className="an-heading an-feature">
         <h2>{category==='Bingo'?'Bingo literário':category==='De A a Z'?'Um título por letra':'Arco-íris de capas'}</h2>
+        {category==='Bingo' && <button type="button" ref={editButton} className="an-edit-labels" disabled={busy} onClick={()=>{
+          setSelection(null); setEditingLabels(true);
+        }}>Editar textos</button>}
         <div className="an-progress">
           <span>{progress[group].done} de {progress[group].total}</span>
           <progress aria-label="Progresso do desafio" value={progress[group].done} max={progress[group].total} />
@@ -105,7 +111,7 @@ function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:
       <div className={'an-grid an-'+group}>{items.map((label,i)=>{
         const key=group==='squares'?String(i):label, value=state[group][key];
         const book = booksById.get(value);
-        if(group==='squares' && i===12) return <div className="an-free" key={key} aria-label="Paginarium, casa livre"><img src="/marca/icone.png" alt=""/><span>Paginarium</span></div>;
+        if(group==='squares' && i===12) return <div className="an-free" key={key} aria-label="Paginarium, casa livre"><img src="/marca/paginarium.svg" alt=""/><span>Paginarium</span></div>;
         return <button disabled={busy} key={key} className={'an-cell'+(value?' chosen':'')} onClick={event=>{
           choiceButton.current=event.currentTarget;
           setSelection({group,key,label});
@@ -117,6 +123,9 @@ function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:
             ? <AnnualBook book={book}/>
             : value && <small><Check aria-hidden="true" size={13}/>{value==='*'?'Concluído':'Livro indisponível'}</small>}</button>;
       })}</div>
+      {editingLabels && <BingoEditor year={year} journal={journal} initial={state} onState={setState} onClose={()=>{
+        setEditingLabels(false); requestAnimationFrame(()=>editButton.current?.focus());
+      }}/>}
       {selection&&<section className="an-picker"><h3>{selection.label}</h3><label>Vincular um livro da estante<select autoFocus disabled={busy} defaultValue={state[selection.group][selection.key]||''} key={selection.group+selection.key}
         onChange={e=>void select(selection.group,selection.key,e.target.value)}>
         <option value="">Selecione um livro</option>{selection.group==='squares'&&<option value="*">Marcar como concluído</option>}

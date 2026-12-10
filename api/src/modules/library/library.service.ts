@@ -6,6 +6,7 @@ import type {
   Cover,
   LibraryRepository,
   NewBook,
+  YearChanges,
 } from "./library.repository.js";
 import { bookIssues, completeReadings, identityOf } from "./reading-policy.js";
 
@@ -66,6 +67,7 @@ export class LibraryService {
       (await this.repository.year(owner, year)) ?? {
         revision: 0,
         squares: {},
+        squareLabels: {},
         letters: {},
         colors: {},
         monthly: {},
@@ -74,7 +76,7 @@ export class LibraryService {
     );
   }
 
-  saveYear(owner: string, year: number, state: YearState) {
+  saveYear(owner: string, year: number, state: YearChanges) {
     const maps = [
       state.squares,
       state.letters,

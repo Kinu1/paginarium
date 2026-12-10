@@ -38,6 +38,7 @@ function dataUrl(file: File): Promise<string> {
 }
 function personalYear(year: number): YearState {
   const state = load(yearKey(year), emptyYear)
+  state.squareLabels ??= {}
   const ids = new Set(shelf().map((book) => book.id))
   for (const group of ['squares', 'letters', 'colors', 'monthly', 'rounds'] as const) {
     state[group] = Object.fromEntries(
@@ -107,8 +108,9 @@ export const demoJournal: Journal = {
   getYear: async (y) => personalYear(y),
   saveYear: async (y, state) =>
     exclusive(yearKey(y), () => {
-      if (load(yearKey(y), emptyYear).revision !== state.revision) throw new ConflictError()
-      const saved = { ...state, revision: state.revision + 1 }
+      const current = personalYear(y)
+      if (current.revision !== state.revision) throw new ConflictError()
+      const saved = { ...state, squareLabels: state.squareLabels ?? current.squareLabels, revision: state.revision + 1 }
       localStorage.setItem(yearKey(y), JSON.stringify(saved))
       return saved
     }),

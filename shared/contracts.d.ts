@@ -31,6 +31,7 @@ export interface Book extends CatalogBook {
 export interface YearState {
   revision: number;
   squares: Record<string, string>;
+  squareLabels: Record<string, string>;
   letters: Record<string, string>;
   colors: Record<string, string>;
   monthly: Record<string, string>;
