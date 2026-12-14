@@ -5,6 +5,12 @@ export interface CatalogBook {
   workKey: string | null;
   editionKey: string | null;
 }
+export type CatalogSource = 'open-library' | 'google-books' | 'brasil-api' | 'demo';
+export interface CatalogGroup {
+  source: CatalogSource;
+  status: 'ok' | 'unavailable';
+  books: CatalogBook[];
+}
 export type ReadingFormat = 'physical' | 'ebook' | 'audio';
 export type BookStatus = 'want' | 'reading' | 'rereading' | 'read' | 'abandoned';
 export interface Reading {
@@ -31,6 +37,7 @@ export interface Book extends CatalogBook {
 export interface YearState {
   revision: number;
   squares: Record<string, string>;
+  squareLabels: Record<string, string>;
   letters: Record<string, string>;
   colors: Record<string, string>;
   monthly: Record<string, string>;

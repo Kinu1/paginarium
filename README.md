@@ -24,7 +24,7 @@ O navegador acessa o site e a API pela porta 5173. O proxy do Vite encaminha `/a
 
 O visual **Diário lunar** usa capas em destaque, papel marfim e detalhes em azul-noite. O controle **Sons** ativa os efeitos de navegação e a confirmação de salvamento. As animações acompanham a preferência de movimento reduzido do aparelho.
 
-- Buscar por título, autor ou ISBN na Open Library, consultar outras edições e cadastrar manualmente um livro com capa opcional.
+- Buscar por título, autor ou ISBN na Open Library, consultar ISBNs também na BrasilAPI e cadastrar manualmente uma edição com capa opcional. A consulta adicional ao Google Books é opcional. [Configuração e regras do catálogo](docs/catalogo.md)
 - Organizar por status e tags, montar a lista do ano e registrar os dias em que realmente houve leitura.
 - Editar título, autoria e capa pela ficha, calcular o progresso pela página atual e pelo total ou informar o percentual do e-book ou audiobook. Leituras abandonadas podem ser retomadas.
 - Escrever resenhas com rascunho, avaliar em passos de 0,25 lua, favoritar e iniciar releituras. Uma conclusão antiga pode registrar apenas mês e ano.

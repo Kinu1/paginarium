@@ -74,6 +74,7 @@ model JournalYear {
   year     Int
   revision Int   @default(1)
   squares  Json
+  squareLabels Json @default("{}")
   letters  Json
   colors   Json
   monthly  Json

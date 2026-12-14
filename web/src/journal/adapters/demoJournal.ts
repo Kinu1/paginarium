@@ -38,6 +38,7 @@ function dataUrl(file: File): Promise<string> {
 }
 function personalYear(year: number): YearState {
   const state = load(yearKey(year), emptyYear)
+  state.squareLabels ??= {}
   const ids = new Set(shelf().map((book) => book.id))
   for (const group of ['squares', 'letters', 'colors', 'monthly', 'rounds'] as const) {
     state[group] = Object.fromEntries(
@@ -48,7 +49,8 @@ function personalYear(year: number): YearState {
 }
 export const demoJournal: Journal = {
   list: async () => shelf(),
-  search: async (q) => demoCatalog.filter((b) => fold(b.title + ' ' + b.author).includes(fold(q))),
+  catalogSources: async () => ({ googleBooks: false }),
+  search: async (q) => [{ source: 'demo', status: 'ok', books: demoCatalog.filter((b) => fold(b.title + ' ' + b.author).includes(fold(q))) }],
   editions: async (b) => [b],
   add: async (data, file) =>
     exclusive(shelfKey, async () => {
@@ -107,8 +109,9 @@ export const demoJournal: Journal = {
   getYear: async (y) => personalYear(y),
   saveYear: async (y, state) =>
     exclusive(yearKey(y), () => {
-      if (load(yearKey(y), emptyYear).revision !== state.revision) throw new ConflictError()
-      const saved = { ...state, revision: state.revision + 1 }
+      const current = personalYear(y)
+      if (current.revision !== state.revision) throw new ConflictError()
+      const saved = { ...state, squareLabels: state.squareLabels ?? current.squareLabels, revision: state.revision + 1 }
       localStorage.setItem(yearKey(y), JSON.stringify(saved))
       return saved
     }),

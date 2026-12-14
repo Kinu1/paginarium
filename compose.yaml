@@ -5,6 +5,7 @@ x-ambiente-api: &ambiente-api
   DATABASE_URL: postgresql://paginarium_runtime:paginarium_app_local@db:5432/paginarium
   FIREBASE_PROJECT_ID: demo-paginarium
   FIREBASE_WEB_API_KEY: demo-local-paginarium
+  GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
   FIREBASE_AUTH_EMULATOR_HOST: auth:9099
   AUTH_SESSION_KEY: AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=
   PORT: 3000

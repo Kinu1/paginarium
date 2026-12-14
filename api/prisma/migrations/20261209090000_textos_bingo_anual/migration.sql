@@ -1,0 +1,2 @@
+ALTER TABLE "JournalYear"
+ADD COLUMN "squareLabels" JSONB NOT NULL DEFAULT '{}';

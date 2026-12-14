@@ -30,7 +30,7 @@ for (const width of [390, 1440]) {
       await date.click()
       await page.getByRole('button', { name: /A casa das peônias/ }).click()
       const ficha = page.getByRole('dialog')
-      await ficha.getByRole('button', { name: '1 dia registrado', exact: true }).click()
+      await ficha.getByRole('button', { name: 'Registrar dias de leitura', exact: true }).click()
       await ficha.getByRole('button', { name: '1 de setembro de 2026', exact: true }).click()
       await ficha.getByRole('button', { name: 'Salvar ficha' }).click()
       await expect(page.getByRole('heading', { name: 'Sem atividade neste mês' })).toBeVisible()
@@ -39,7 +39,7 @@ for (const width of [390, 1440]) {
       await page.goto('/')
       await page.getByRole('button', { name: 'Desafios', exact: true }).click()
       await expect(page.locator('.an-free')).toHaveText('Paginarium')
-      await expect(page.locator('.an-free img')).toHaveAttribute('src', '/marca/icone.png')
+      await expect(page.locator('.an-free img')).toHaveAttribute('src', '/marca/paginarium.svg')
       for (const [tab, tile] of [['Bingo','Autoria brasileira'], ['De A a Z','A']]) {
         await page.getByRole('button', { name: tab, exact: true }).click()
         await page.getByRole('button', { name: tile, exact: true }).click()

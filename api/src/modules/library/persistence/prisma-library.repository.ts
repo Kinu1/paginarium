@@ -15,6 +15,7 @@ import type {
   LibraryRepository,
   NewBook,
   ReadingProgress,
+  YearChanges,
 } from "../library.repository.js";
 
 export type BookLinkCleaner = (
@@ -54,6 +55,7 @@ export const bookView = {
 const yearView = {
   revision: true,
   squares: true,
+  squareLabels: true,
   letters: true,
   colors: true,
   monthly: true,
@@ -239,7 +241,7 @@ export class PrismaLibraryRepository implements LibraryRepository {
     }) as Promise<YearState | null>;
   }
 
-  async saveYear(owner: string, year: number, input: YearState, ids: string[]) {
+  async saveYear(owner: string, year: number, input: YearChanges, ids: string[]) {
     const { revision, ...maps } = input;
     try {
       return await this.db.$transaction(async (tx) => {

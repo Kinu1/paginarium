@@ -47,7 +47,7 @@ export function EmailAction({ link }: { link: EmailActionLink }) {
   }
   return (
     <main className="email-action">
-      <img src="/marca/lua.png" alt="" width="48" height="48" />
+      <img src="/marca/paginarium.svg" alt="" width="48" height="48" />
       <h1>{reset ? 'Redefina sua senha' : 'Confirme seu e-mail'}</h1>
       {done ? (
         <p role="status">{reset ? 'Senha redefinida. Entre novamente com sua nova senha.' : 'E-mail confirmado.'}</p>

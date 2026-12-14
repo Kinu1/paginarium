@@ -1,4 +1,4 @@
-import type { Book, CatalogBook, YearState } from '@contracts/contracts'
+import type { Book, CatalogBook, CatalogGroup, YearState } from '@contracts/contracts'
 import type { ApiClient } from '../../shared/http/apiClient'
 import type { Journal } from '../Journal'
 import { isPrivateCover } from '../coverPath.ts'
@@ -19,9 +19,10 @@ function coverRevision(book: Book): Book {
 export function createHttpJournal(api: ApiClient): Journal {
   return {
     list: async () => (await api.json<Book[]>('/books')).map(coverRevision),
-    search: (q) => api.json<CatalogBook[]>('/catalog?q=' + encodeURIComponent(q)),
+    catalogSources: () => api.json<{ googleBooks: boolean }>('/catalog/sources'),
+    search: (q) => api.json<CatalogGroup[]>('/catalog/search?q=' + encodeURIComponent(q)),
     editions: (book) =>
-      book.workKey
+      book.workKey?.startsWith('/works/')
         ? api.json<CatalogBook[]>(
             '/catalog/editions?' + new URLSearchParams({ workKey: book.workKey, author: book.author }),
           )

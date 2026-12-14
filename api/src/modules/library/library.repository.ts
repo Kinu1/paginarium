@@ -21,6 +21,8 @@ export type BookFields = Pick<Book, "status" | "tags" | "plannedYears">;
 export type BookChanges = BookFields &
   Pick<Book, "revision"> & { readings: ReadingInput[] };
 export type Cover = { bytes: Uint8Array<ArrayBuffer>; mime: string };
+export type YearChanges = Omit<YearState, "squareLabels"> &
+  Partial<Pick<YearState, "squareLabels">>;
 
 export interface LibraryRepository {
   list(owner: string): Promise<Book[]>;
@@ -50,7 +52,7 @@ export interface LibraryRepository {
   saveYear(
     owner: string,
     year: number,
-    input: YearState,
+    input: YearChanges,
     bookIds: string[],
   ): Promise<YearState>;
 }

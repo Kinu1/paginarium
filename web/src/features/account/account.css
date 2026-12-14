@@ -18,7 +18,7 @@
   color: #fbf0d7;
   font: 400 clamp(2.35rem, 4vw, 3.55rem)/1 var(--serif);
 }
-.auth-brand img { width: clamp(5rem, 10vw, 8rem); height: auto; filter: url('/marca/fundo-transparente.svg#fundo'); }
+.auth-brand img { width: clamp(5rem, 10vw, 8rem); height: auto; }
 .auth-dialog-body {
   display: grid;
   align-content: center;

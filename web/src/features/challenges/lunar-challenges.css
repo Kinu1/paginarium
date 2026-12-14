@@ -157,7 +157,6 @@
 .lunar-challenges progress::-moz-progress-bar { background: #92713c; }
 .lunar-challenges .an-cell.chosen, .lunar-challenges .challenge-progress-item.is-complete { background: #f2ead8; border-color: #ad9163; }
 .lunar-challenges .an-free, .lunar-challenges .an-winner { color: var(--challenge-paper); background: var(--challenge-navy); border-color: var(--challenge-navy); }
-.lunar-challenges .an-free img { filter: url('/marca/fundo-transparente.svg#fundo'); }
 .lunar-challenges .an-letters .an-cell > strong { font: 400 clamp(1.45rem, 2.5vw, 2rem)/1 var(--challenge-serif); }
 .lunar-challenges .an-picker { z-index: 2; border-color: #a79a7d; }
 

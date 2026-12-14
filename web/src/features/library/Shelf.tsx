@@ -6,7 +6,6 @@ import {
   ChevronDown,
   Heart,
   LibraryBig,
-  Moon,
   Pause,
   RotateCcw,
   Search,
@@ -16,6 +15,7 @@ import type { Book } from '@contracts/contracts'
 import { BookCover } from '@/components/books/BookCover'
 import { Button } from '@/components/ui/button'
 import { statusLabels } from '@/journal/readingLabels'
+import { Moons } from '@/features/diary/MoonRating'
 import { ShelfOverview } from './ShelfOverview'
 import './shelf.css'
 
@@ -178,7 +178,7 @@ export function Shelf({
                   <span className="shelf-book-meta">
                     <span className={'book-status st-' + book.status}><Icon size={13} />{statusLabels[book.status]}</span>
                     {ratingText && <span className="shelf-book-rating">
-                      <Moon size={13} aria-hidden="true" />{ratingText}
+                      <Moons value={rating ?? null} />{ratingText}
                     </span>}
                   </span>
                 </button>

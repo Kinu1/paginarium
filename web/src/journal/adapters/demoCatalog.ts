@@ -13,7 +13,7 @@ export const demoCatalog: CatalogBook[] = titles.map(([title, author, slug]) => 
   title, author, coverUrl: '/capas/' + slug + '.jpg', workKey: 'demo-' + slug, editionKey: 'demo-ed-' + slug,
 }));
 export function emptyYear(): YearState {
-  return { revision: 0, squares: {}, letters: {}, colors: {}, monthly: {}, rounds: {} };
+  return { revision: 0, squares: {}, squareLabels: {}, letters: {}, colors: {}, monthly: {}, rounds: {} };
 }
 export function newShelfBook(data: CatalogBook): Book {
   return { ...data, id: crypto.randomUUID(), revision: 1, status: 'want', tags: [], plannedYears: [], readings: [] };

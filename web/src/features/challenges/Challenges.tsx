@@ -147,7 +147,7 @@ export function Challenges({ books, journal, api, onAccount }: Props) {
                 {books.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}
               </select></label>{book && <span className="an-book"><span className="an-cover" aria-hidden="true"><BookCover title={book.title} coverUrl={book.coverUrl}/></span>{book.title}</span>}
             </div>
-          })}{current.rules.format === 'bingo' && <div className="an-free community-free" aria-label="Casa livre"><img src="/marca/icone.png" alt=""/>Paginarium</div>}</div>}
+          })}{current.rules.format === 'bingo' && <div className="an-free community-free" aria-label="Casa livre"><img src="/marca/paginarium.svg" alt=""/>Paginarium</div>}</div>}
       </article> : <Annual books={books} journal={journal} api={api}>
         {mine.length > 0 && <PersonalChallenges challenges={mine} onOpen={setActive}/>}
       </Annual>}
