@@ -22,6 +22,19 @@
 }
 .catalog-dialog .manual-link:hover { background: #f3e8d2; }
 .catalog-group { min-width: 0; }
+.catalog-jump { display: flex; flex-wrap: wrap; gap: .4rem; }
+.catalog-jump button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .3rem .65rem;
+  border: 1px solid var(--lunar-line);
+  border-radius: .6rem;
+  color: #674924;
+  font-size: .84rem;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
 .catalog-group h3 { margin: .45rem 0; font: 400 1.4rem/1.2 'Instrument Serif', Georgia, serif; }
 .catalog-dialog .result-list { max-height: none; overflow: visible; }
 .catalog-source { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .45rem; }

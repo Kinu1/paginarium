@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, Layers, LibraryBig, LoaderCircle, Plus, Search } from 'lucide-react'
 import type { Book, CatalogBook, CatalogGroup } from '@contracts/contracts'
 import type { Journal } from '@/journal/Journal'
@@ -14,12 +14,14 @@ import './catalog.css'
 interface Props {
   books: Book[]
   journal: Journal
+  demo: boolean
   onOpenBook: (book: Book) => void
   onAdd: (book: CatalogBook, file?: File) => Promise<Book>
   onClose: () => void
 }
 
-export function CatalogDialog({ books, journal, onOpenBook, onAdd, onClose }: Props) {
+export function CatalogDialog({ books, journal, demo, onOpenBook, onAdd, onClose }: Props) {
+  const resultId = useId()
   const [manual, setManual] = useState(false)
   const [query, setQuery] = useState('')
   const [title, setTitle] = useState('')
@@ -125,6 +127,7 @@ export function CatalogDialog({ books, journal, onOpenBook, onAdd, onClose }: Pr
         },
       ]
     : results
+  const visibleGroups = groups.filter((group) => group.books.length > 0)
   const count = groups.reduce((sum, g) => sum + g.books.length, 0)
   const unavailable = groups.filter((g) => g.status === 'unavailable').map((g) => sourceNames[g.source])
   function addManual(event: FormEvent) {
@@ -236,6 +239,7 @@ export function CatalogDialog({ books, journal, onOpenBook, onAdd, onClose }: Pr
                 <Search /> Buscar
               </Button>
             </form>
+            {demo && <p className="result-count">A demonstração pesquisa livros fictícios. Entre na sua conta para consultar o catálogo completo.</p>}
             {(googleEnabled || results.some((g) => g.source === 'google-books')) && <GoogleAttribution />}
             <button className="manual-link" type="button" disabled={adding} onClick={() => switchMode(true)}>
               <Plus size={17} /> Adicionar manualmente
@@ -277,10 +281,20 @@ export function CatalogDialog({ books, journal, onOpenBook, onAdd, onClose }: Pr
                 Fontes indisponíveis: {unavailable.join(', ')}.
               </p>
             )}
-            {groups
-              .filter((g) => g.books.length)
+            {visibleGroups.length > 1 && (
+              <nav className="catalog-jump" aria-label="Ir para os resultados por fonte">
+                {visibleGroups.map((group) => (
+                  <button key={group.source} type="button"
+                    onClick={() => document.getElementById(resultId + '-' + group.source)?.focus()}>
+                    {sourceNames[group.source]} ({group.books.length})
+                  </button>
+                ))}
+              </nav>
+            )}
+            {visibleGroups
               .map((g) => (
-                <section key={g.source} className="catalog-group" aria-label={sourceNames[g.source]}>
+                <section key={g.source} id={resultId + '-' + g.source} tabIndex={-1}
+                  className="catalog-group" aria-label={sourceNames[g.source]}>
                   <h3>{sourceNames[g.source]}</h3>
                   {g.source === 'google-books' && (
                     <p className="result-count">

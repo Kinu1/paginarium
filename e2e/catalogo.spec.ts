@@ -17,6 +17,18 @@ const google: CatalogBook = {
   editionKey: null,
 }
 
+test('explica o alcance da busca na demonstração', async ({ page }) => {
+  await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: null } }))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Adicionar livro', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(/A demonstração pesquisa livros fictícios/)).toBeVisible()
+  await dialog.getByLabel('Título, autor ou ISBN').fill('O jogador')
+  await dialog.getByRole('button', { name: 'Buscar', exact: true }).click()
+  await expect(dialog.getByRole('status')).toContainText('Nenhuma edição encontrada')
+  await expect(dialog.getByRole('button', { name: 'Adicionar manualmente', exact: true })).toBeVisible()
+})
+
 for (const width of [390, 1440]) {
   test(`consulta por fonte, abre livro repetido e recupera falhas em ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
@@ -73,6 +85,8 @@ for (const width of [390, 1440]) {
     await search.click()
     await expect(dialog.getByText('Fontes indisponíveis: Open Library.')).toBeVisible()
     const googleGroup = dialog.getByRole('region', { name: 'Google Books' })
+    await dialog.getByRole('button', { name: 'Google Books (1)', exact: true }).click()
+    await expect(googleGroup).toBeFocused()
     await expect(googleGroup.getByRole('link', { name: 'Google Books' })).toHaveAttribute(
       'href',
       'https://books.google.com/books/about/?id=volume_1',
