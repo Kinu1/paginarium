@@ -17,6 +17,11 @@ type Work = Edition & {
   editions?: { docs?: Edition[] };
 };
 
+function normalizedTitle(value: string) {
+  return value.normalize("NFKD").toLocaleLowerCase("pt-BR")
+    .replace(/[\p{M}\p{Cc}]/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
 function cover(id?: number) {
   return id && id > 0
     ? `https://covers.openlibrary.org/b/id/${id}-M.jpg`
@@ -39,6 +44,7 @@ function makeEdition(
 export function searchResults(
   docs: Work[],
   isbn: string | null = null,
+  query = "",
 ): CatalogBook[] {
   const result = new Map<string, CatalogBook>();
   for (const work of docs) {
@@ -63,7 +69,11 @@ export function searchResults(
       });
     }
   }
-  return [...result.values()];
+  const books = [...result.values()];
+  const title = isbn ? "" : normalizedTitle(query);
+  if (!title) return books;
+  const matches = new Set(books.filter((book) => normalizedTitle(book.title) === title));
+  return books.sort((a, b) => Number(matches.has(b)) - Number(matches.has(a)));
 }
 
 @Injectable()
@@ -81,7 +91,7 @@ export class OpenLibraryCatalog {
         (isbn ? ",editions.isbn" : ""),
     });
     return this.load("search:" + params, "/search.json?" + params, (payload) =>
-      searchResults((payload as { docs: Work[] }).docs, isbn),
+      searchResults((payload as { docs: Work[] }).docs, isbn, query),
     );
   }
 

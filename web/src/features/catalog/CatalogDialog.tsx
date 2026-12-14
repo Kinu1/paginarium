@@ -14,13 +14,13 @@ import './catalog.css'
 interface Props {
   books: Book[]
   journal: Journal
-  demo: boolean
+  onSignIn?: () => void
   onOpenBook: (book: Book) => void
   onAdd: (book: CatalogBook, file?: File) => Promise<Book>
   onClose: () => void
 }
 
-export function CatalogDialog({ books, journal, demo, onOpenBook, onAdd, onClose }: Props) {
+export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onClose }: Props) {
   const resultId = useId()
   const [manual, setManual] = useState(false)
   const [query, setQuery] = useState('')
@@ -176,7 +176,7 @@ export function CatalogDialog({ books, journal, demo, onOpenBook, onAdd, onClose
           <DialogDescription>
             {manual
               ? 'Preencha os dados da sua edição.'
-              : 'Busque pelo título, autor ou ISBN e escolha uma edição para a sua estante.'}
+              : 'Digite o nome do livro para encontrar uma edição. Também dá para buscar por autor ou ISBN.'}
           </DialogDescription>
         </DialogHeader>
         {manual ? (
@@ -229,7 +229,7 @@ export function CatalogDialog({ books, journal, demo, onOpenBook, onAdd, onClose
               <Input
                 type="search"
                 id="catalog-query"
-                placeholder="Título, autor ou ISBN"
+                placeholder="Nome do livro"
                 maxLength={180}
                 required
                 value={query}
@@ -239,7 +239,14 @@ export function CatalogDialog({ books, journal, demo, onOpenBook, onAdd, onClose
                 <Search /> Buscar
               </Button>
             </form>
-            {demo && <p className="result-count">A demonstração pesquisa livros fictícios. Entre na sua conta para consultar o catálogo completo.</p>}
+            {onSignIn && (
+              <div>
+                <p className="result-count">A demonstração pesquisa livros fictícios.</p>
+                <button type="button" className="text-action" onClick={onSignIn} disabled={adding}>
+                  Entrar para buscar no catálogo completo
+                </button>
+              </div>
+            )}
             {(googleEnabled || results.some((g) => g.source === 'google-books')) && <GoogleAttribution />}
             <button className="manual-link" type="button" disabled={adding} onClick={() => switchMode(true)}>
               <Plus size={17} /> Adicionar manualmente

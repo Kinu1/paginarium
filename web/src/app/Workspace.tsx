@@ -282,7 +282,8 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
         ))}
       </nav>
       {dialog === 'catalog' && (
-        <CatalogDialog books={books} journal={journal} demo={!user} onClose={closeModal} onOpenBook={openBook} onAdd={add} />
+        <CatalogDialog books={books} journal={journal} onClose={closeModal} onOpenBook={openBook} onAdd={add}
+          onSignIn={user ? undefined : () => { setDialog(null); onAccount() }} />
       )}
       {current && (
         <BookDialog

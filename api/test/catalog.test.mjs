@@ -67,6 +67,18 @@ test("valida ISBN e preserva as identidades atuais da estante", () => {
   );
 });
 
+test("a busca por nome destaca o título exato e conserva outras obras na ordem recebida", () => {
+  const docs = [
+    { key: "/works/OL1W", title: "Arthur, o jogador" },
+    { key: "/works/OL2W", title: "Игрок", editions: { docs: [{ key: "/books/OL2M", title: "O Jogador" }] } },
+    { key: "/works/OL3W", title: "A hipótese do amor" },
+  ];
+  assert.deepEqual(searchResults(docs, null, "  O jogador ").map((book) => book.title), [
+    "O Jogador", "Arthur, o jogador", "A hipótese do amor",
+  ]);
+  assert.equal(searchResults(docs, null, "a hipotese do amor")[0].title, "A hipótese do amor");
+});
+
 test("a Open Library não apresenta uma edição diferente ou sem ISBN em pesquisas exatas", () => {
   const book = {
     key: "/works/OL1W",

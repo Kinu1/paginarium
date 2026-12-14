@@ -27,6 +27,8 @@ test('explica o alcance da busca na demonstração', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Buscar', exact: true }).click()
   await expect(dialog.getByRole('status')).toContainText('Nenhuma edição encontrada')
   await expect(dialog.getByRole('button', { name: 'Adicionar manualmente', exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Entrar para buscar no catálogo completo' }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Entre no Paginarium' })).toBeVisible()
 })
 
 for (const width of [390, 1440]) {
