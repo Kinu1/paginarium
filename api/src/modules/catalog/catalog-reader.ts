@@ -23,6 +23,7 @@ export class CatalogReader {
     private readonly source: string,
     private readonly interval: number,
     private readonly defaultTtl: number,
+    private readonly timeoutMs = 6500,
   ) {}
 
   async load(
@@ -61,7 +62,7 @@ export class CatalogReader {
       try {
         response = await fetch(url, {
           headers: { Accept: "application/json", ...options.headers },
-          signal: AbortSignal.timeout(6500),
+          signal: AbortSignal.timeout(this.timeoutMs),
           redirect: "error",
         });
       } catch (error) {

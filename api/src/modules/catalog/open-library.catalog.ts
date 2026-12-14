@@ -78,7 +78,7 @@ export function searchResults(
 
 @Injectable()
 export class OpenLibraryCatalog {
-  private readonly reader = new CatalogReader("Open Library", 1100, 600000);
+  private readonly reader = new CatalogReader("Open Library", 1100, 600000, 12_000);
 
   search(query: string) {
     const isbn = isbn13(query);
