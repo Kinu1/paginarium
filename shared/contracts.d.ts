@@ -10,6 +10,7 @@ export interface CatalogGroup {
   source: CatalogSource;
   status: 'ok' | 'unavailable';
   books: CatalogBook[];
+  matchedIsbn?: string;
 }
 export type ReadingFormat = 'physical' | 'ebook' | 'audio';
 export type BookStatus = 'want' | 'reading' | 'rereading' | 'read' | 'abandoned';

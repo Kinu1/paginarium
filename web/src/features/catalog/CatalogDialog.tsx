@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, Layers, LibraryBig, LoaderCircle, Plus, Search } from 'lucide-react'
-import type { Book, CatalogBook, CatalogGroup } from '@contracts/contracts'
+import type { Book, CatalogBook, CatalogGroup, CatalogSource } from '@contracts/contracts'
 import type { Journal } from '@/journal/Journal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,6 +22,9 @@ interface Props {
 
 export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onClose }: Props) {
   const resultId = useId()
+  const queryInput = useRef<HTMLInputElement>(null)
+  const manualTitle = useRef<HTMLInputElement>(null)
+  const editionHeading = useRef<HTMLHeadingElement>(null)
   const [manual, setManual] = useState(false)
   const [query, setQuery] = useState('')
   const [title, setTitle] = useState('')
@@ -30,6 +33,7 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
   const [preparingCover, setPreparingCover] = useState(false)
   const [results, setResults] = useState<CatalogGroup[]>([])
   const [googleEnabled, setGoogleEnabled] = useState(false)
+  const [googleMode, setGoogleMode] = useState(false)
   const [searched, setSearched] = useState(false)
   const [searching, setSearching] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -55,19 +59,40 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
     },
     [],
   )
-  async function runSearch(event: FormEvent) {
-    event.preventDefault()
-    if (!query.trim()) return
-    const current = ++request.current
-    setSearching(true)
+  useEffect(() => {
+    if (selectedWork) editionHeading.current?.focus()
+  }, [selectedWork])
+  useEffect(() => {
+    if (manual) manualTitle.current?.focus()
+    else queryInput.current?.focus()
+  }, [manual])
+
+  function clearSearch() {
+    request.current++
+    setSearching(false)
     setError('')
     setSearched(false)
     setResults([])
     setSelectedWork(null)
+    setEditionResults([])
+  }
+
+  function changeSource(next: boolean) {
+    clearSearch()
+    setGoogleMode(next)
+    queryInput.current?.focus()
+  }
+
+  async function runSearch(event: FormEvent) {
+    event.preventDefault()
+    if (!query.trim() || searching || adding) return
+    clearSearch()
+    const current = request.current
+    setSearching(true)
     try {
-      const found = await journal.search(query.trim())
+      const found = await journal.search(query.trim(), googleMode ? 'google-books' : undefined)
       if (current === request.current) {
-        setResults(found)
+        setResults(found.filter((group) => (group.source === 'google-books') === googleMode))
         setSearched(true)
       }
     } catch (reason) {
@@ -104,10 +129,19 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
     setError('')
     try {
       const editions = await journal.editions(book)
-      if (current === request.current) setEditionResults(editions)
-    } catch (reason) {
       if (current === request.current)
+        setEditionResults(
+          book.editionKey
+            ? [book, ...editions.filter((edition) => edition.editionKey !== book.editionKey)]
+            : editions.length
+              ? editions
+              : [book],
+        )
+    } catch (reason) {
+      if (current === request.current) {
+        if (book.editionKey) setEditionResults([book])
         setError(reason instanceof Error ? reason.message : 'Não foi possível carregar as edições.')
+      }
     } finally {
       if (current === request.current) setSearching(false)
     }
@@ -115,21 +149,16 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
   function switchMode(next: boolean) {
     request.current++
     setSearching(false)
+    setSelectedWork(null)
+    setEditionResults([])
     setManual(next)
     setError('')
   }
-  const groups: CatalogGroup[] = selectedWork
-    ? [
-        {
-          source: selectedWork.workKey?.startsWith('demo-') ? 'demo' : 'open-library',
-          status: 'ok',
-          books: editionResults,
-        },
-      ]
-    : results
-  const visibleGroups = groups.filter((group) => group.books.length > 0)
-  const count = groups.reduce((sum, g) => sum + g.books.length, 0)
-  const unavailable = groups.filter((g) => g.status === 'unavailable').map((g) => sourceNames[g.source])
+  const unavailable = results.filter((group) => group.status === 'unavailable').map((group) => sourceNames[group.source])
+  const rows: { source: CatalogSource; book: CatalogBook; matchedIsbn?: string }[] = selectedWork
+    ? editionResults.map((book) => ({ book, source: 'open-library' }))
+    : results.flatMap(({ source, books, matchedIsbn }) => books.map((book) => ({ source, book, matchedIsbn })))
+
   function addManual(event: FormEvent) {
     event.preventDefault()
     if (!title.trim() || !author.trim()) {
@@ -172,11 +201,13 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
           <span className="dialog-symbol">
             <LibraryBig size={23} />
           </span>
-          <DialogTitle>{manual ? 'Adicionar manualmente' : 'Adicionar livro'}</DialogTitle>
+          <DialogTitle>{manual ? 'Adicionar manualmente' : googleMode ? 'Consultar Google Books' : 'Adicionar livro'}</DialogTitle>
           <DialogDescription>
             {manual
               ? 'Preencha os dados da sua edição.'
-              : 'Digite o nome do livro para encontrar uma edição. Também dá para buscar por autor ou ISBN.'}
+              : googleMode
+                ? 'Enviamos o termo pesquisado ao Google Books. Os resultados servem apenas para consulta.'
+                : 'Busque por título, autor ou ISBN. Escolha a edição que você quer na sua estante.'}
           </DialogDescription>
         </DialogHeader>
         {manual ? (
@@ -184,6 +215,7 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
             <label htmlFor="manual-title">
               Título
               <Input
+                ref={manualTitle}
                 id="manual-title"
                 required
                 maxLength={300}
@@ -222,23 +254,36 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
           </form>
         ) : (
           <>
-            <form className="catalog-search" onSubmit={runSearch}>
-              <label className="sr-only" htmlFor="catalog-query">
-                Título, autor ou ISBN
-              </label>
-              <Input
-                type="search"
-                id="catalog-query"
-                placeholder="Nome do livro"
-                maxLength={180}
-                required
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <Button type="submit" disabled={!query.trim() || searching || adding}>
-                <Search /> Buscar
-              </Button>
-            </form>
+            {googleMode && (
+              <button className="text-action catalog-nav-action" type="button" disabled={adding} onClick={() => changeSource(false)}>
+                <ArrowLeft size={15} /> Voltar à busca principal
+              </button>
+            )}
+            <div className="catalog-search-area">
+              <form className="catalog-search" onSubmit={runSearch}>
+                <label className="sr-only" htmlFor={resultId + '-query'}>
+                  Título, autor ou ISBN
+                </label>
+                <Input
+                  ref={queryInput}
+                  type="search"
+                  id={resultId + '-query'}
+                  placeholder="Título, autor ou ISBN"
+                  maxLength={180}
+                  required
+                  disabled={adding}
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    clearSearch()
+                  }}
+                />
+                <Button type="submit" disabled={!query.trim() || searching || adding}>
+                  <Search /> Buscar
+                </Button>
+              </form>
+              {googleMode && <GoogleAttribution />}
+            </div>
             {onSignIn && (
               <div>
                 <p className="result-count">A demonstração pesquisa livros fictícios.</p>
@@ -247,136 +292,122 @@ export function CatalogDialog({ books, journal, onSignIn, onOpenBook, onAdd, onC
                 </button>
               </div>
             )}
-            {(googleEnabled || results.some((g) => g.source === 'google-books')) && <GoogleAttribution />}
-            <button className="manual-link" type="button" disabled={adding} onClick={() => switchMode(true)}>
-              <Plus size={17} /> Adicionar manualmente
-            </button>
+            {selectedWork && (
+              <div className="catalog-edition-heading">
+                <button
+                  className="text-action catalog-nav-action"
+                  type="button"
+                  disabled={adding}
+                  onClick={() => {
+                    request.current++
+                    setSelectedWork(null)
+                    setEditionResults([])
+                    setError('')
+                    setSearching(false)
+                    queryInput.current?.focus()
+                  }}
+                >
+                  <ArrowLeft size={15} /> Voltar aos resultados
+                </button>
+                <h3 ref={editionHeading} tabIndex={-1}>Edições de {selectedWork.title}</h3>
+              </div>
+            )}
             {searching && (
               <p className="inline-notice" role="status">
-                <LoaderCircle className="spin" size={17} /> Pesquisando edições…
+                <LoaderCircle className="spin" size={17} />
+                {selectedWork ? 'Carregando edições…' : 'Buscando livros…'}
               </p>
-            )}
-            {selectedWork && (
-              <button
-                className="text-action"
-                disabled={adding}
-                onClick={() => {
-                  request.current++
-                  setSelectedWork(null)
-                  setError('')
-                  setSearching(false)
-                }}
-              >
-                <ArrowLeft size={15} /> Voltar aos resultados
-              </button>
             )}
             {searched && !searching && !error && (
               <p className="result-count" role="status">
                 {selectedWork
-                  ? editionResults.length
-                    ? 'Edições de ' + selectedWork.title
-                    : 'Nenhuma outra edição disponível.'
-                  : count
-                    ? count + ' ' + (count === 1 ? 'resultado' : 'resultados')
+                  ? rows.some(({ book }) => book.editionKey)
+                    ? 'Escolha a edição que você quer adicionar.'
+                    : 'Nenhuma edição específica encontrada.'
+                  : rows.length
+                    ? rows.length + ' ' + (rows.length === 1 ? 'resultado' : 'resultados')
                     : unavailable.length
                       ? 'Nenhuma edição encontrada nas fontes que responderam.'
                       : 'Nenhuma edição encontrada. Tente outra busca ou adicione o livro manualmente.'}
               </p>
             )}
-            {unavailable.length > 0 && (
+            {!selectedWork && unavailable.length > 0 && (
               <p role="status" className="inline-notice">
                 Fontes indisponíveis: {unavailable.join(', ')}.
               </p>
             )}
-            {visibleGroups.length > 1 && (
-              <nav className="catalog-jump" aria-label="Ir para os resultados por fonte">
-                {visibleGroups.map((group) => (
-                  <button key={group.source} type="button"
-                    onClick={() => document.getElementById(resultId + '-' + group.source)?.focus()}>
-                    {sourceNames[group.source]} ({group.books.length})
-                  </button>
-                ))}
-              </nav>
+            {rows.length > 0 && (
+              <ul className="result-list" aria-label={selectedWork ? 'Edições disponíveis' : googleMode ? 'Resultados da busca no Google Books' : 'Resultados da busca'}>
+                {rows.map(({ source, book, matchedIsbn }, i) => {
+                  const existing = books.find((saved) => sameCatalogBook(saved, book))
+                  const chooseEdition = !matchedIsbn && !selectedWork && source === 'open-library' && book.workKey
+                  const action = existing
+                    ? 'Abrir ficha'
+                    : chooseEdition
+                      ? 'Escolher edição'
+                      : selectedWork && !book.editionKey
+                        ? 'Adicionar sem escolher edição'
+                        : 'Adicionar à estante'
+                  return (
+                    <li key={source + (book.editionKey || book.workKey || book.title) + i}>
+                      <div className="catalog-result">
+                        <BookCover title={book.title} coverUrl={book.coverUrl} />
+                        <div className="result-info">
+                          <strong>{book.title}</strong>
+                          <span>{book.author}</span>
+                          {existing && <small>Já está na sua estante</small>}
+                          {matchedIsbn ? (
+                            <small className="catalog-exact-isbn">ISBN exato: {matchedIsbn}</small>
+                          ) : source !== 'google-books' && book.editionKey?.startsWith('isbn:') && (
+                            <small>ISBN {book.editionKey.slice(5)}</small>
+                          )}
+                          {selectedWork && book.editionKey?.startsWith('/books/') && (
+                            <small>Edição {book.editionKey.split('/').at(-1)}</small>
+                          )}
+                          {source !== 'google-books' && <BookSource book={book} />}
+                        </div>
+                      </div>
+                      <div className="catalog-result-actions">
+                        {source === 'google-books' ? (
+                          <BookSource book={book} prominent />
+                        ) : (
+                          <Button
+                            type="button"
+                            variant={existing ? 'outline' : 'default'}
+                            disabled={adding}
+                            onClick={() => {
+                              if (existing) onOpenBook(existing)
+                              else if (chooseEdition) void showEditions(book)
+                              else void add(book)
+                            }}
+                            aria-label={action + ' ' + book.title + ' de ' + book.author +
+                              (selectedWork && book.editionKey ? ', ' + book.editionKey.split('/').at(-1) : '')}
+                          >
+                            {existing ? <LibraryBig /> : chooseEdition ? <Layers /> : <Plus />}
+                            {action}
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
-            {visibleGroups
-              .map((g) => (
-                <section key={g.source} id={resultId + '-' + g.source} tabIndex={-1}
-                  className="catalog-group" aria-label={sourceNames[g.source]}>
-                  <h3>{sourceNames[g.source]}</h3>
-                  {g.source === 'google-books' && (
-                    <p className="result-count">
-                      Consulte o livro no Google Books ou cadastre sua edição manualmente.
-                    </p>
-                  )}
-                  <ul className="result-list">
-                    {g.books.map((book, i) => {
-                      const existing = books.find((saved) => sameCatalogBook(saved, book))
-                      return (
-                        <li key={(book.editionKey || book.workKey || book.title) + i}>
-                          {g.source === 'google-books' ? (
-                            <div className="google-volume">
-                              <BookCover title={book.title} coverUrl={book.coverUrl} />
-                              <span className="result-info">
-                                <strong>{book.title}</strong>
-                                <span>{book.author}</span>
-                              </span>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={adding}
-                              onClick={() => (existing ? onOpenBook(existing) : void add(book))}
-                              aria-label={
-                                (existing ? 'Abrir ficha de ' : 'Adicionar ') +
-                                book.title +
-                                ' de ' +
-                                book.author
-                              }
-                            >
-                              <BookCover title={book.title} coverUrl={book.coverUrl} />
-                              <span className="result-info">
-                                <strong>{book.title}</strong>
-                                <span>{book.author}</span>
-                                {existing && <small>Já está na sua estante · Abrir ficha</small>}
-                                {book.editionKey?.startsWith('isbn:') && (
-                                  <small>ISBN {book.editionKey.slice(5)}</small>
-                                )}
-                                {book.editionKey?.startsWith('/books/') && (
-                                  <small>Edição {book.editionKey.split('/').at(-1)}</small>
-                                )}
-                              </span>
-                              {existing ? <LibraryBig size={19} /> : <Plus size={19} />}
-                            </button>
-                          )}
-                          <BookSource book={book} />
-                          {g.source === 'google-books' && (
-                            <button
-                              type="button"
-                              disabled={adding}
-                              onClick={emptyManualForm}
-                              className="edition-link"
-                            >
-                              <Plus size={14} /> Cadastrar minha edição manualmente
-                            </button>
-                          )}
-                          {!selectedWork &&
-                            book.workKey &&
-                            (g.source === 'open-library' || g.source === 'demo') && (
-                              <button
-                                type="button"
-                                disabled={adding}
-                                className="edition-link"
-                                onClick={() => void showEditions(book)}
-                              >
-                                <Layers size={14} /> Ver edições
-                              </button>
-                            )}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </section>
-              ))}
+            <div className="catalog-alternatives">
+              <button
+                className="manual-link"
+                type="button"
+                disabled={adding}
+                onClick={googleMode ? emptyManualForm : () => switchMode(true)}
+              >
+                <Plus size={17} /> Adicionar manualmente
+              </button>
+              {!googleMode && googleEnabled && (
+                <button className="text-action catalog-nav-action" type="button" disabled={adding} onClick={() => changeSource(true)}>
+                  <Search size={15} /> Consultar no Google Books
+                </button>
+              )}
+            </div>
           </>
         )}
         {error && (

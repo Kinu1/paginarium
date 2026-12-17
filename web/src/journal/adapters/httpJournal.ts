@@ -20,7 +20,8 @@ export function createHttpJournal(api: ApiClient): Journal {
   return {
     list: async () => (await api.json<Book[]>('/books')).map(coverRevision),
     catalogSources: () => api.json<{ googleBooks: boolean }>('/catalog/sources'),
-    search: (q) => api.json<CatalogGroup[]>('/catalog/search?q=' + encodeURIComponent(q)),
+    search: (q, source) =>
+      api.json<CatalogGroup[]>('/catalog/search?' + new URLSearchParams(source ? { q, source } : { q })),
     editions: (book) =>
       book.workKey?.startsWith('/works/')
         ? api.json<CatalogBook[]>(

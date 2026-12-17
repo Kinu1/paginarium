@@ -126,6 +126,7 @@
 .stitch-organization { scroll-margin-top: .75rem; }
 .lunar-reading-sheet .jr-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
 .stitch-activity .jr-calendar { max-width: none; }
+.lunar-progress-block { scroll-margin-top: 1rem; }
 .lunar-progress-block legend { padding: 0 .35rem; color: var(--jr-ink); font: 400 1.4rem/1.15 var(--sheet-serif); }
 .lunar-progress-block legend svg { display: inline-block; margin-right: .4rem; vertical-align: baseline; }
 .lunar-rating-block { display: grid; gap: .65rem; min-width: 0; padding-top: .7rem; border-top: 1px solid var(--jr-line); }

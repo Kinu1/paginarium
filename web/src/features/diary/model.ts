@@ -38,6 +38,23 @@ export function setStatus(book: Book, status: Book['status'], today = dateKey())
   return { ...book, status, readings }
 }
 
+// O seletor altera o rascunho; só uma conclusão salva ou uma releitura explícita
+// deve dar início a uma segunda leitura em vez de retomar a anterior.
+export function changeDraftStatus(book: Book, saved: Book, status: Book['status'], today = dateKey()): Book {
+  if (book.status !== 'read' || status === 'read') return setStatus(book, status, today)
+  const pending = [...book.readings].reverse().find(reading =>
+    reading.finished !== null && !saved.readings.some(original => original.id === reading.id && original.finished !== null))
+  if (!pending) return setStatus(book, status, today)
+  const original = saved.readings.find(reading => reading.id === pending.id)
+  const reopened = {
+    ...pending, finished: null, rating: null, favorite: false,
+    started: !original && !pending.started && (status === 'reading' || status === 'rereading') ? today : pending.started,
+  }
+  return setStatus({
+    ...book, readings: book.readings.map(reading => reading.id === reopened.id ? reopened : reading),
+  }, status, today)
+}
+
 export interface HistoryFilter {
   year: number
   month: string

@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, Bookmark, CalendarDays, Heart, Quote, Trophy } fr
 import type { Book } from '@contracts/contracts'
 import { dateKey, formattedDate } from '@/features/diary/model'
 import { CurrentReading } from './CurrentReading'
+import { booksInCollection } from './shelfCollection'
 
 interface ShelfOverviewProps {
   books: Book[]
@@ -22,9 +23,9 @@ export function ShelfOverview({ books, onOpen, onRegister, onCalendar, onChallen
   const week = Array.from({ length: 7 }, (_, index) => new Date(year, today.getMonth(), firstDay + index))
   const recordedDays = new Set(books.flatMap(book => book.readings.flatMap(reading => reading.days)))
   const activeDays = week.filter(day => recordedDays.has(dateKey(day))).length
-  const planned = books.filter(book => book.plannedYears.includes(year))
+  const planned = booksInCollection(books, { scope: 'planned', year })
   const finishedPlanned = planned.filter(book => book.readings.some(reading => reading.finished?.startsWith(`${year}-`))).length
-  const favorites = books.filter(book => book.readings.some(reading => reading.favorite)).length
+  const favorites = booksInCollection(books, { scope: 'favorites' }).length
   const spotlight = books.find(book => book.status === 'reading' || book.status === 'rereading')
   const review = books.flatMap(book => book.readings.map(reading => ({
     book,

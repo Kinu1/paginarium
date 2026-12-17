@@ -25,17 +25,20 @@ function AnnualBook({book}: {book: Book}) {
 export function Annual({books,journal,api,children}: Props) {
   const now = new Date().getFullYear();
   const [year,setYear] = useState(now);
+  const [category,setCategory] = useState<Category>('Bingo');
   const years = [...new Set([now,now-1,now+1,year,...books.flatMap(b => [
     ...b.plannedYears, ...b.readings.flatMap(r => r.finished ? [+r.finished.slice(0,4)] : [])
   ])])].sort((a,b) => b-a);
   const yearPicker = <label className="an-year-picker">Diário de <select value={year} onChange={e=>setYear(Number(e.target.value))}>{years.map(y=><option key={y}>{y}</option>)}</select></label>;
   return <section className="annual">
-    <YearJournal key={year} books={books} journal={journal} api={api} year={year} yearPicker={yearPicker}>{children}</YearJournal>
+    <YearJournal key={year} books={books} journal={journal} api={api} year={year} yearPicker={yearPicker}
+      category={category} onCategoryChange={setCategory}>{children}</YearJournal>
   </section>;
 }
-function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:number;yearPicker:ReactNode}) {
+function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChange,children}:Props & {
+  year:number; yearPicker:ReactNode; category:Category; onCategoryChange:(category:Category)=>void;
+}) {
   const [state,setState] = useState<YearState|null>(null);
-  const [category,setCategory] = useState<Category>('Bingo');
   const [editingLabels,setEditingLabels] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const [selection,setSelection] = useState<{group:Group,key:string,label:string}|null>(null);
@@ -92,7 +95,7 @@ function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:
     <nav aria-label="Desafios anuais" className="an-tabs challenge-categories">{categories.map((c, index)=>{
       const Icon = categoryIcons[c];
       const metricId = 'annual-category-metric-' + index;
-      return <button type="button" key={c} aria-label={c} aria-describedby={metricId} aria-pressed={category===c} onClick={()=>{setCategory(c);setSelection(null)}}>
+      return <button type="button" key={c} aria-label={c} aria-describedby={metricId} aria-pressed={category===c} onClick={()=>{onCategoryChange(c);setSelection(null)}}>
         <Icon aria-hidden="true" size={20}/><span>{c}</span><small id={metricId}>{categoryMetric[c]}</small>
       </button>;
     })}</nav>
@@ -108,6 +111,7 @@ function YearJournal({books,journal,api,year,yearPicker,children}:Props & {year:
           <progress aria-label="Progresso do desafio" value={progress[group].done} max={progress[group].total} />
         </div>
       </div>
+      {category==='De A a Z' && <p className="an-hint">Use a primeira letra do título como guia. Você pode ignorar o artigo inicial. A escolha do livro é livre.</p>}
       <div className={'an-grid an-'+group}>{items.map((label,i)=>{
         const key=group==='squares'?String(i):label, value=state[group][key];
         const book = booksById.get(value);

@@ -6,7 +6,8 @@ import { clearDraft, draftKey, recoverDraft } from './draft'
 import type { DraftVersion } from '@contracts/drafts'
 import type { DraftsApi } from './draftApi'
 import { DraftSync } from './draftSync'
-import { formattedDate, setStatus } from './model'
+import { changeDraftStatus, formattedDate, setStatus } from './model'
+import { changeProgressChoice, initialProgressChoices, type EbookProgressMode, type ProgressChoices } from './readingProgress'
 import { formats, statusLabels } from '@/journal/readingLabels'
 import { readingProblem } from '@/journal/reading'
 import { BookCover } from '@/components/books/BookCover'
@@ -47,6 +48,7 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, in
   const deleteTrigger = useRef<HTMLButtonElement | null>(null)
   const statusField = useRef<HTMLSelectElement>(null)
   const record = useRef<HTMLElement>(null)
+  const progressChoices = useRef(new Map<string, ProgressChoices>())
   const [error, setError] = useState('')
   const [message, setMessage] = useState(draft && !outdated ? 'Rascunho recuperado neste aparelho.' : '')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -59,10 +61,12 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, in
     ? selected.currentPage + ' de ' + selected.totalPages + ' páginas' : null
   const currentPage = selected?.format !== 'audio' ? selected?.currentPage : null
   function goToReading() {
-    const field = record.current?.querySelector<HTMLElement>('[data-reading-start]') ?? statusField.current
-    if (!field || field.matches(':disabled')) return
+    const progressSection = record.current?.querySelector<HTMLElement>('[data-reading-progress]')
+    const target = window.matchMedia('(pointer: coarse)').matches ? '[data-progress-title]' : '[data-progress-input]'
+    const field = progressSection?.querySelector<HTMLElement>(target) ?? statusField.current
+    if (!field || field.matches(':disabled') || field.closest('fieldset:disabled')) return
     field.focus({ preventScroll: true })
-    const section = record.current ?? field.closest('section')
+    const section = progressSection ?? field.closest('section')
     section?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }
   useEffect(() => {
@@ -70,6 +74,7 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, in
       if (event.kind === 'notice') { setMessage(event.message); return }
       if (event.kind === 'conflict') { setCloudConflict(event.version); return }
       const incoming = event.draft
+      progressChoices.current.clear()
       const saved = currentBook.current
       const stale = Boolean(incoming && incoming.base.revision !== saved.revision)
       setDraft(incoming)
@@ -131,8 +136,9 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, in
     await sync.beforeClose()
     onClose()
   }
-  function changeStatus(status: Book['status']) {
-    const next = setStatus(value, status)
+  function changeStatus(status: Book['status'], explicitRereading = false) {
+    const next = explicitRereading ? setStatus(value, status) : changeDraftStatus(value, base, status)
+    if (next === value) return
     const id = next.readings.at(-1)?.id ?? ''
     setSelectedId(id)
     edit(next, id)
@@ -146,9 +152,23 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, in
     }
     setTag('')
   }
-  function updateReading(patch: Partial<Reading>) {
+  function choicesFor(readingId: string) {
+    return progressChoices.current.get(readingId)
+      ?? initialProgressChoices(base.readings.find(reading => reading.id === readingId))
+  }
+  function updateReading(patch: Partial<Reading>, mode?: EbookProgressMode) {
     if (!selected) return
+    if (mode) {
+      const previous = choicesFor(selected.id)
+      progressChoices.current.set(selected.id, { ...previous, ebookMode: mode })
+    }
     edit({ ...value, readings: value.readings.map(r => r.id === selected.id ? { ...r, ...patch } : r) })
+  }
+  function updateProgressChoice(format: Reading['format'], mode?: EbookProgressMode) {
+    if (!selected) return
+    const next = changeProgressChoice(selected, choicesFor(selected.id), format, mode)
+    progressChoices.current.set(selected.id, next.choices)
+    updateReading(next.progress)
   }
   function changePlan() {
     const year = Number(planYear)
@@ -223,6 +243,7 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, in
             <p>Restaure os campos editados neste aparelho. Se a mesma leitura foi iniciada ou a resenha mudou nos dois acessos, os textos serão reunidos para você revisar antes de salvar.</p>
             <button type="button" onClick={() => { setOutdated(false); setBase(book); edit(recoverDraft(draft, book), draft.readingId, book) }}>Restaurar meu rascunho</button>
             <button type="button" onClick={() => {
+              progressChoices.current.clear()
               setOutdated(false); setDraft(null); setBase(book); setValue(book); sync.change(null)
               setMessage('Ficha atual carregada.')
             }}>Descartar o rascunho</button>
@@ -232,13 +253,14 @@ export function BookDialog({ book, ownerKey, drafts = null, initialReadingId, in
             {selected && <section className="jr-record" ref={record} aria-labelledby="jr-record-title">
               <div className="jr-record-title"><h3 id="jr-record-title" className="stitch-card-title"><BookOpen size={19} aria-hidden="true" />
                 {value.readings.length > 1 ? 'Minhas leituras' : 'Minha leitura'}</h3>
-                {value.status === 'read' && <button type="button" className="jr-link" onClick={() => changeStatus('rereading')}>Iniciar releitura</button>}
+                {value.status === 'read' && <button type="button" className="jr-link" onClick={() => changeStatus('rereading', true)}>Iniciar releitura</button>}
                 {value.status === 'abandoned' && <button type="button" className="jr-link" onClick={() => changeStatus(value.readings.some(r=>r.finished) ? 'rereading' : 'reading')}>Retomar leitura</button>}
               </div>
               {value.readings.length > 1 && <label>Ficha da leitura<select value={selected.id} onChange={e => setSelectedId(e.target.value)}>
                 {value.readings.map((r, index) => <option key={r.id} value={r.id}>{index + 1}ª leitura · {r.finished ? formattedDate(r.finished) : 'Em andamento'}</option>)}
               </select></label>}
-              <ReadingEditor key={selected.id} reading={selected} update={updateReading} />
+              <ReadingEditor key={selected.id} reading={selected} update={updateReading} onProgressChoice={updateProgressChoice}
+                emptyEbookMode={progressChoices.current.get(selected.id)?.ebookMode} />
             </section>}
             <section className="stitch-card stitch-organization" aria-labelledby="jr-organization-title">
               <h3 className="stitch-card-title" id="jr-organization-title"><BookMarked size={19} aria-hidden="true" />Na estante</h3>

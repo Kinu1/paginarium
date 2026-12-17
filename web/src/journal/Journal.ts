@@ -5,7 +5,7 @@ export type BookMetadata = { title: string; author: string; coverUrl?: string | 
 export interface Journal {
   list(): Promise<Book[]>
   catalogSources(): Promise<{ googleBooks: boolean }>
-  search(q: string): Promise<CatalogGroup[]>
+  search(q: string, source?: 'google-books'): Promise<CatalogGroup[]>
   editions(book: CatalogBook): Promise<CatalogBook[]>
   add(book: CatalogBook, file?: File): Promise<Book>
   edit(book: Book, metadata: BookMetadata, file?: File): Promise<Book>
