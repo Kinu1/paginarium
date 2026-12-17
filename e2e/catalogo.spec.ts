@@ -37,7 +37,7 @@ const google: CatalogBook = {
 
 test('explica o alcance da busca na demonstração', async ({ page }) => {
   await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: null } }))
-  await page.goto('/')
+  await page.goto('/app')
   await page.getByRole('button', { name: 'Adicionar livro', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/A demonstração pesquisa livros fictícios/)).toBeVisible()
@@ -103,7 +103,7 @@ for (const width of [390, 1440]) {
       if (url.pathname.endsWith('/draft')) return route.fulfill({ json: { revision: 0, draft: null } })
       return route.fulfill({ json: [] })
     })
-    await page.goto('/')
+    await page.goto('/app')
     const openCatalog = page.getByRole('button', { name: 'Adicionar livro', exact: true })
     await openCatalog.click()
     const dialog = page.getByRole('dialog')
@@ -213,7 +213,7 @@ test('some com o resultado ao editar ou limpar e ignora resposta de busca antiga
     return route.fulfill({ json: [] })
   })
   try {
-    await page.goto('/')
+    await page.goto('/app')
     await page.getByRole('button', { name: 'Adicionar livro', exact: true }).click()
     const dialog = page.getByRole('dialog')
     const input = dialog.getByLabel('Título, autor ou ISBN')

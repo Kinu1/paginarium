@@ -54,7 +54,7 @@ export async function entrar(
   page: Page,
   user: { email: string; password: string },
 ) {
-  await page.goto(web);
+  await page.goto(web + '/app');
   await preencherLogin(page, user);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(

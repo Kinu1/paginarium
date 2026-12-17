@@ -7,7 +7,7 @@ const image = Buffer.from(
 )
 
 test('comprime um PNG grande antes de disponibilizar o envio da capa', async ({page}) => {
-  await page.goto('/')
+  await page.goto('/app')
   await page.getByRole('button',{name:'Adicionar livro',exact:true}).click()
   await page.getByRole('button',{name:'Adicionar manualmente'}).click()
   const dialog = page.getByRole('dialog')
@@ -41,7 +41,7 @@ for (const scope of ['demonstração', 'conta privada'] as const) {
   test('edita capa, retoma o progresso e exclui o livro na ' + scope, async ({ page, request }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     if (scope === 'conta privada') await entrar(page, await leitor(request))
-    else await page.goto('/')
+    else await page.goto('/app')
     await page.getByRole('button', { name: 'Adicionar livro', exact: true }).click()
     await page.getByRole('button', { name: 'Adicionar manualmente' }).click()
     let dialog = page.getByRole('dialog')

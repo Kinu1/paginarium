@@ -13,10 +13,11 @@ interface AccountDialogProps {
   onClose: () => void
   onUserChange: (user: AccountUser | null) => void
   initialError: string
+  initialMode?: 'login' | 'register'
 }
 
-export function AccountDialog({ user, pending, onClose, onUserChange, initialError }: AccountDialogProps) {
-  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login')
+export function AccountDialog({ user, pending, onClose, onUserChange, initialError, initialMode = 'login' }: AccountDialogProps) {
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')

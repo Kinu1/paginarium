@@ -45,7 +45,7 @@ test('aguarda a sessão e impede que uma aba antiga grave na conta recém-aberta
   await page.route('**/api/auth/session', route => route.fulfill({
     status: 503, json: { message: 'Serviço temporariamente indisponível.' },
   }))
-  await page.goto('/')
+  await page.goto('/app')
   await expect(page.getByRole('alert')).toContainText('Serviço temporariamente indisponível.')
   await expect(page.getByRole('button', { name: 'Adicionar livro' })).toHaveCount(0)
   await page.unroute('**/api/auth/session')

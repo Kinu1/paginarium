@@ -20,10 +20,25 @@ const script = html.match(/<script[^>]+src="(\/assets\/[^"]+\.js)"/);
 assert.ok(script, 'O HTML precisa carregar o JavaScript compilado na mesma origem.');
 assert.equal((await fetch(new URL(script[1], origin))).status, 200);
 
-const action = await fetch(`${origin}/conta/acao`);
+const alias = await fetch(new URL('/sobre/', origin));
+assert.equal(alias.status, 200);
+assert.equal(await alias.text(), html);
+
+const app = await fetch(new URL('/app', origin));
+assert.equal(app.status, 200);
+assert.equal(app.headers.get('cache-control'), 'no-store');
+const appHtml = await app.text();
+const appScript = appHtml.match(/<script[^>]+src="(\/assets\/[^"]+\.js)"/);
+assert.ok(appScript);
+assert.notEqual(appScript[1], script[1], 'A apresentação e a estante precisam ter entradas distintas.');
+assert.equal((await fetch(new URL(appScript[1], origin))).status, 200);
+assert.equal(await (await fetch(new URL('/app/', origin))).text(), appHtml);
+
+const action = await fetch(new URL('/conta/acao?mode=verifyEmail&oobCode=teste', origin));
 assert.equal(action.status, 200);
 assert.equal(action.headers.get('referrer-policy'), 'no-referrer');
 assert.equal(action.headers.get('cache-control'), 'no-store');
+assert.equal(await action.text(), appHtml);
 
 const wrongOrigin = await fetch(`${origin}/api/auth/login`, {
   method: 'POST',

@@ -7,6 +7,7 @@ import {
   BookMarked,
   Bookmark,
   CalendarDays,
+  CircleHelp,
   CircleUserRound,
   Heart,
   History as HistoryIcon,
@@ -203,6 +204,9 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
             <BookMarked size={16} /> Meu diário de leitura
           </span>
           <div className="utility-right">
+            <a className="lunar-about-link" href="/" aria-label="Conheça o Paginarium" title="Conheça o Paginarium">
+              <CircleHelp size={20} aria-hidden="true" />
+            </a>
             <time>
               <CalendarDays size={15} />
               {dateLabel}

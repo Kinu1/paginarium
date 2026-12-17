@@ -56,7 +56,7 @@ test('salva no PostgreSQL, recupera o rascunho offline e sincroniza com um segun
 });
 
 test('vincula uma capa ao bingo e preserva o progresso após recarregar',async({page})=>{
-  await page.goto('/');
+  await page.goto('/app');
   await page.getByRole('button',{name:'Desafios',exact:true}).click();
   await page.getByRole('button',{name:'Autoria brasileira',exact:true}).click();
   await page.getByLabel('Vincular um livro da estante').selectOption({label:'O atlas das marés'});

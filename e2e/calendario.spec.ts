@@ -5,7 +5,7 @@ for (const width of [390, 1440]) {
     test.use({ viewport: { width, height: 844 } })
     test('separa as conclusões dos dias e conserva os filtros das duas telas', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-09-15T12:00:00Z'))
-      await page.goto('/')
+      await page.goto('/app')
       const nav = page.getByRole('navigation', {name: width === 390 ? 'Navegação no celular' : 'Navegação principal'})
       const lidos = nav.getByRole('button', { name: width === 390 ? 'Lidos' : 'Livros lidos', exact: true })
       const calendario = nav.getByRole('button', { name: width === 390 ? 'Calendário' : 'Dias de leitura', exact: true })
@@ -36,7 +36,7 @@ for (const width of [390, 1440]) {
       await expect(page.getByRole('heading', { name: 'Sem atividade neste mês' })).toBeVisible()
     })
     test('mostra a marca no centro livre e a capa nas casas do bingo e do A–Z', async ({ page }) => {
-      await page.goto('/')
+      await page.goto('/app')
       await page.getByRole('button', { name: 'Desafios', exact: true }).click()
       await expect(page.locator('.an-free')).toHaveText('Paginarium')
       await expect(page.locator('.an-free img')).toHaveAttribute('src', '/marca/paginarium.svg')
