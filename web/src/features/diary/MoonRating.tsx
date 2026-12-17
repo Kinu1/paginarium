@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import observatoryMoon from './lua-observatorio.webp'
 import { ratingText } from './model'
 
 export function Moons({ value }: { value: number | null }) {
@@ -8,10 +9,12 @@ export function Moons({ value }: { value: number | null }) {
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4">
         <circle cx="10" cy="10" r="9" />
       </svg>
-      <svg viewBox="0 0 20 20" fill="currentColor"
+      {level > 0 && <svg viewBox="0 0 20 20"
         style={{ clipPath: 'inset(0 ' + (100 - level * 100) + '% 0 0)' }}>
-        <circle cx="10" cy="10" r="9" />
-      </svg>
+        <circle cx="10" cy="10" r="9" fill="#112536" />
+        <image href={observatoryMoon} x="1" y="1" width="18" height="18"
+          style={{ clipPath: 'circle(45% at 50% 50%)' }} />
+      </svg>}
     </span>
   })}</span>
 }
