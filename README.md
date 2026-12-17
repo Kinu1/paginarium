@@ -22,7 +22,7 @@ Com Docker e Docker Compose instalados, execute na raiz do repositório:
 docker compose up -d --build --wait
 ```
 
-Abra [localhost:5173](http://localhost:5173) para ver a apresentação. Escolha **Explorar demonstração** para usar a estante de exemplo ou **Criar conta** para testar uma estante privada. O aplicativo também pode ser acessado diretamente em [/app](http://localhost:5173/app). A autenticação local usa o emulador do Firebase, sem credenciais de nuvem. Para encerrar sem apagar os dados, execute `docker compose down`.
+Abra [localhost:5173](http://localhost:5173) para ver a apresentação. Escolha **Explorar demonstração** para usar a estante de exemplo ou **Criar conta** para abrir o cadastro sem sair da apresentação. A estante privada abre depois que você entrar na conta. O aplicativo também pode ser acessado diretamente em [/app](http://localhost:5173/app). A autenticação local usa o emulador do Firebase, sem credenciais de nuvem. Para encerrar sem apagar os dados, execute `docker compose down`.
 
 ## Tecnologia e testes
 

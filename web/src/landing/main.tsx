@@ -1,3 +1,5 @@
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { accountEntry, publicAccountUrl, withoutAccountQuery, type PublicAccountMode } from '../features/account/accountRoutes'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, BookMarked, CalendarDays, Eye, LibraryBig, MoonStar, Trophy } from 'lucide-react'
 import '@fontsource/dm-sans/latin-400.css'
@@ -6,9 +8,13 @@ import '@fontsource/dm-sans/latin-600.css'
 import '@fontsource/dm-sans/latin-700.css'
 import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
+import '../styles.css'
 import '../app/lunar.css'
 import { Moons } from '../features/diary/MoonRating'
 import './landing.css'
+
+const PublicAccount = lazy(() => import('./PublicAccount'))
+const accountHistoryKey = 'paginarium:landing-account'
 
 const features = [
   { id: 'estante', number: '01', icon: LibraryBig, title: 'Estante e coleções', text: 'Separe os livros entre Quero ler, Lendo e Lidos. Encontre novas edições por título, autor ou ISBN e organize favoritos e a lista do ano.' },
@@ -61,14 +67,52 @@ function ReadingPreview() {
 }
 
 function Landing() {
+  const [mode, setMode] = useState(() => accountEntry(new URL(location.href)))
+  const trigger = useRef<HTMLAnchorElement | null>(null)
+  const wasOpen = useRef(Boolean(mode))
+
+  useEffect(() => {
+    function syncUrl() { setMode(accountEntry(new URL(location.href))) }
+    window.addEventListener('popstate', syncUrl)
+    return () => window.removeEventListener('popstate', syncUrl)
+  }, [])
+  useEffect(() => {
+    if (!mode && wasOpen.current) {
+      requestAnimationFrame(() => (trigger.current || document.querySelector<HTMLElement>('.lp-header-login'))?.focus({ preventScroll: true }))
+    }
+    wasOpen.current = Boolean(mode)
+  }, [mode])
+
+  function accountLink(next: PublicAccountMode) {
+    return {
+      href: publicAccountUrl(next),
+      'aria-haspopup': 'dialog' as const,
+      onClick(event: MouseEvent<HTMLAnchorElement>) {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        event.preventDefault()
+        trigger.current = event.currentTarget
+        history.pushState({ [accountHistoryKey]: true }, '', publicAccountUrl(next))
+        setMode(next)
+      },
+    }
+  }
+
+  function closeAccount() {
+    if (history.state?.[accountHistoryKey]) history.back()
+    else {
+      history.replaceState(history.state, '', withoutAccountQuery(location.pathname))
+      setMode(null)
+    }
+  }
+
   return <div className="lp" id="inicio">
     <a className="lp-skip" href="#conteudo">Ir para o conteúdo</a>
     <header className="lp-header">
       <div className="lp-wrap lp-nav">
         <Brand />
         <nav className="lp-account-links" aria-label="Conta">
-          <a className="lp-header-login" href="/app?conta=entrar">Entrar</a>
-          <a className="lp-button lp-button-gold" href="/app?conta=criar">Criar conta</a>
+          <a className="lp-header-login" {...accountLink('entrar')}>Entrar</a>
+          <a className="lp-button lp-button-gold" {...accountLink('criar')}>Criar conta</a>
         </nav>
       </div>
     </header>
@@ -80,7 +124,7 @@ function Landing() {
             <h1 id="landing-title">Um lugar tranquilo <em>para ler e lembrar.</em></h1>
             <p className="lp-description">Organize sua estante, veja seu ritmo no calendário e guarde o que ficou de cada livro.</p>
             <div className="lp-actions">
-              <a className="lp-button lp-button-primary" href="/app?conta=criar"><BookMarked size={18} aria-hidden="true" /> Começar meu diário</a>
+              <a className="lp-button lp-button-primary" {...accountLink('criar')}><BookMarked size={18} aria-hidden="true" /> Começar meu diário</a>
               <a className="lp-button lp-button-outline" href="/app?modo=demo"><Eye size={18} aria-hidden="true" /> Explorar demonstração</a>
             </div>
             <p className="lp-note">A demonstração não exige conta.</p>
@@ -112,22 +156,21 @@ function Landing() {
         <div className="lp-start-content">
           <div><h2 id="start-title">Pronto para abrir a primeira página?</h2><p>Crie sua conta para guardar suas leituras, ou explore a estante de demonstração.</p></div>
           <div className="lp-start-actions">
-            <a className="lp-button lp-button-outline" href="/app?conta=entrar">Já tenho conta</a>
-            <a className="lp-button lp-button-primary" href="/app?conta=criar">Criar minha conta <ArrowRight size={17} aria-hidden="true" /></a>
+            <a className="lp-button lp-button-outline" {...accountLink('entrar')}>Já tenho conta</a>
+            <a className="lp-button lp-button-primary" {...accountLink('criar')}>Criar minha conta <ArrowRight size={17} aria-hidden="true" /></a>
           </div>
         </div>
       </section>
     </main>
     <footer className="lp-wrap lp-footer"><Brand /><a href="/app?modo=demo">Modo demonstração</a></footer>
+    {mode && <Suspense fallback={null}><PublicAccount mode={mode} onClose={closeAccount} /></Suspense>}
   </div>
 }
 
 // Compatibility for links shared before the diary moved from / to /app.
 const entry = new URLSearchParams(location.search)
-const legacyAppLink = location.pathname === '/' && (
-  entry.get('modo') === 'demo' || entry.get('auth') === 'google-error' ||
-  entry.get('conta') === 'entrar' || entry.get('conta') === 'criar' ||
-  entry.get('colecao') === 'favoritos' || entry.get('colecao') === 'lista-do-ano'
+const legacyAppLink = location.pathname === '/' && !accountEntry(new URL(location.href)) && (
+  entry.get('modo') === 'demo' || entry.get('colecao') === 'favoritos' || entry.get('colecao') === 'lista-do-ano'
 )
 if (legacyAppLink) {
   location.replace(`/app${location.search}${location.hash}`)
