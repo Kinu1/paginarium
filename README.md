@@ -4,7 +4,7 @@ Diário de leitura em português para organizar livros pelas capas, acompanhar o
 
 [Abrir o Paginarium](https://paginarium-beta.onrender.com/) · [Ver a estante no celular](docs/estante-mobile.png)
 
-![Demonstração do Paginarium: busca de um livro fictício, inclusão na estante e avaliação em luas.](docs/demonstracao.gif)
+![Demonstração gravada no Paginarium publicado: estante, histórico, calendário e desafios.](docs/demo-paginarium-ao-vivo.gif)
 
 ## O que dá para fazer
 
