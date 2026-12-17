@@ -170,7 +170,7 @@ export class AuthController {
       res.cookie(name, auth.cookie, { ...options, maxAge: oauthLifetime });
       res.redirect(302, auth.url);
     } catch {
-      res.redirect(303, configuration().appOrigin + "/?auth=google-error");
+      res.redirect(303, configuration().appOrigin + "/app?auth=google-error");
     }
   }
   @Get("google/callback")
@@ -191,9 +191,9 @@ export class AuthController {
         req.headers,
       );
       setSession(res, session.cookie);
-      res.redirect(303, origin + "/");
+      res.redirect(303, origin + "/app");
     } catch {
-      res.redirect(303, origin + "/?auth=google-error");
+      res.redirect(303, origin + "/app?auth=google-error");
     }
   }
 }

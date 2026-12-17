@@ -18,7 +18,7 @@ const soundCount = (page: Page) => page.evaluate(() => Number(document.documentE
 test('a estante resume a semana e abre diretamente o registro de leitura', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.clock.setFixedTime(new Date('2026-12-02T15:00:00Z'))
-  await page.goto('/')
+  await page.goto('/app')
 
   const weekly = page.getByRole('region', { name: 'Ritmo semanal' })
   await expect(weekly.getByRole('listitem')).toHaveCount(7)
@@ -60,7 +60,7 @@ for (const width of [390, 1440]) {
   test('toca ao trocar de coleção em ' + width + ' px', async ({ page }) => {
     await page.setViewportSize({ width, height: 880 })
     await observeSounds(page)
-    await page.goto('/')
+    await page.goto('/app')
     async function chooseCollection(label: string) {
       if (width === 390) await page.getByLabel('Coleção', { exact: true }).selectOption({ label })
       else await page.getByRole('complementary').getByRole('button', { name: label, exact: true }).click()
@@ -85,7 +85,7 @@ for (const width of [390, 1440]) {
 
 test('mantém o foco na navegação e toca apenas os sons escolhidos', async ({ page }) => {
   await observeSounds(page)
-  await page.goto('/')
+  await page.goto('/app')
   const navigation = page.getByRole('navigation', { name: 'Navegação principal' })
   const toggle = page.getByRole('button', { name: 'Sons do diário' })
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -123,7 +123,7 @@ test('respeita movimento reduzido e mantém as quatro abas acessíveis por toque
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
   try {
     const page = await context.newPage()
-    await page.goto(web)
+    await page.goto(web + '/app')
     const nav = page.getByRole('navigation', { name: 'Navegação no celular' })
     for (const [tab, title] of [
       ['Lidos', 'Livros lidos'], ['Calendário', 'Dias de leitura'],
@@ -174,7 +174,7 @@ test('confirma com som e constelação somente após salvar uma conclusão', asy
 
 test('desfazer uma conclusão antes de salvar não cria histórico e preserva a leitura em andamento', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto('/app')
   const register = page.getByRole('button', { name: 'Registrar leitura', exact: true })
   const dialog = page.getByRole('dialog')
   const status = dialog.getByLabel('Situação na estante')

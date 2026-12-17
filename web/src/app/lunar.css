@@ -57,6 +57,18 @@
 
 .lunar-shell .journal-label svg { color: var(--lunar-bronze); }
 
+.lunar-shell .lunar-about-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 100px;
+  color: var(--lunar-ink);
+}
+
+.lunar-shell .lunar-about-link:hover { background: #e9e1d1; }
+
 .lunar-shell .utility-right button {
   min-width: 44px;
   min-height: 44px;

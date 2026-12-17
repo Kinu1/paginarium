@@ -6,21 +6,32 @@ import { sessionExpiredEvent } from '@/shared/http/apiClient'
 import { Workspace } from './Workspace'
 
 export default function App() {
-  const [user, setUser] = useState<AccountUser | null | undefined>(undefined)
+  const [entry] = useState(() => {
+    const params = new URLSearchParams(location.search)
+    return { demo: params.get('modo') === 'demo', account: params.get('conta'), googleError: params.get('auth') === 'google-error' }
+  })
+  const [user, setUser] = useState<AccountUser | null | undefined>(entry.demo ? null : undefined)
   const [authError, setAuthError] = useState('')
-  const [account, setAccount] = useState(() => new URLSearchParams(location.search).get('auth') === 'google-error')
+  const [account, setAccount] = useState(!entry.demo && (entry.googleError || entry.account === 'entrar' || entry.account === 'criar'))
+  const [accountMode, setAccountMode] = useState<'login' | 'register'>(entry.account === 'criar' && !entry.googleError ? 'register' : 'login')
   const accountTrigger = useRef<HTMLElement | null>(null)
   const sessionRequest = useRef<AbortController | null>(null)
   const waitingForSession = useRef(true)
   const accountChanges = useRef<BroadcastChannel | null>(null)
-  const [googleError, setGoogleError] = useState(account)
+  const [googleError, setGoogleError] = useState(entry.googleError)
   const pending = Boolean(user && !user.emailVerified)
   function openAccount() {
+    if (entry.demo) {
+      location.assign('/app?conta=entrar')
+      return
+    }
+    setAccountMode('login')
     accountTrigger.current = document.activeElement as HTMLElement
     setAccount(true)
   }
   function closeAccount() {
     setAccount(false)
+    setAccountMode('login')
     setGoogleError(false)
     requestAnimationFrame(() => {
       if (accountTrigger.current?.isConnected) accountTrigger.current.focus()
@@ -39,6 +50,8 @@ export default function App() {
     try {
       const { user: current } = await accountApi.session(controller.signal)
       if (!controller.signal.aborted) {
+        // A returning reader who clicks "Entrar" already has access to their shelf.
+        if (waitingForSession.current && current?.emailVerified) setAccount(false)
         waitingForSession.current = false
         setUser(current)
       }
@@ -49,7 +62,9 @@ export default function App() {
     }
   }, [])
   useEffect(() => {
+    if (entry.demo) return
     function expire() {
+      setAccountMode('login')
       setAccount(true)
       void restore(true)
     }
@@ -59,7 +74,12 @@ export default function App() {
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('paginarium:account')
     accountChanges.current = channel
     if (channel) channel.onmessage = () => { setAccount(false); void restore(true) }
-    if (new URLSearchParams(location.search).has('auth')) history.replaceState(null, '', location.pathname)
+    const url = new URL(location.href)
+    if (url.searchParams.has('auth') || url.searchParams.has('conta')) {
+      url.searchParams.delete('auth')
+      url.searchParams.delete('conta')
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+    }
     void restore(true)
     document.addEventListener('visibilitychange', show)
     window.addEventListener(sessionExpiredEvent, expire)
@@ -70,7 +90,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', show)
       window.removeEventListener(sessionExpiredEvent, expire)
     }
-  }, [restore])
+  }, [entry.demo, restore])
   function updateAccount(next: AccountUser | null) {
     sessionRequest.current?.abort()
     waitingForSession.current = false
@@ -95,7 +115,7 @@ export default function App() {
       )}
       {user !== undefined && (account || pending) && (
         <AccountDialog key={user?.uid || 'guest'} user={user} pending={pending} onClose={closeAccount} onUserChange={updateAccount}
-          initialError={googleError && !user ? 'Não foi possível entrar com Google. Tente novamente.' : ''} />
+          initialMode={accountMode} initialError={googleError && !user ? 'Não foi possível entrar com Google. Tente novamente.' : ''} />
       )}
     </>
   )

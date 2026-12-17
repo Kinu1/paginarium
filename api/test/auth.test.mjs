@@ -130,6 +130,45 @@ test("OAuth vincula a resposta ao navegador e inclui o verificador PKCE na troca
   assert.equal(mock.mock.callCount(), 1);
 });
 
+test("o retorno do Google abre a estante, inclusive quando o login falha", async (t) => {
+  const env = {
+    FIREBASE_PROJECT_ID: "demo-paginarium", DATABASE_URL: "postgres://local/test",
+    APP_ORIGIN: "http://localhost:5173", NODE_ENV: "test",
+  };
+  for (const [name, value] of Object.entries(env)) {
+    const previous = process.env[name];
+    t.after(() => {
+      if (previous === undefined) delete process.env[name];
+      else process.env[name] = previous;
+    });
+    process.env[name] = value;
+  }
+
+  const req = { ip: "local", headers: {} };
+  const res = { cookie() {}, clearCookie() {}, redirect: t.mock.fn() };
+  const controller = new AuthController(
+    { create: async () => ({ cookie: "sessao-de-teste" }) },
+    { google: async () => ({}) },
+    {
+      start() { throw new Error("indisponível"); },
+      async exchange(_headers, _state, code) {
+        if (!code) throw new Error("cancelado");
+        return { idToken: "token-de-teste", callback: "callback-de-teste" };
+      },
+    },
+    new AuthLimits(),
+  );
+
+  controller.google(req, res);
+  await controller.googleCallback(req, res, "estado", undefined);
+  await controller.googleCallback(req, res, "estado", "codigo");
+  assert.deepEqual(res.redirect.mock.calls.map((call) => call.arguments), [
+    [303, env.APP_ORIGIN + "/app?auth=google-error"],
+    [303, env.APP_ORIGIN + "/app?auth=google-error"],
+    [303, env.APP_ORIGIN + "/app"],
+  ]);
+});
+
 test("o guard só aceita o UID confirmado obtido na sessão do servidor", async () => {
   let verified = false;
   const guard = new FirebaseGuard(

@@ -6,7 +6,7 @@ for (const width of [390, 1440]) {
 
     test('reencontra o livro na lista de outro ano', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-09-15T12:00:00Z'))
-      await page.goto('/')
+      await page.goto('/app')
       await page.getByRole('button', { name: /^Abrir O atlas das marés/ }).click()
       const ficha = page.getByRole('dialog')
       await ficha.getByLabel('Lista anual').fill('2024')
@@ -31,7 +31,7 @@ for (const width of [390, 1440]) {
 
     test('mostra as capas no arco-íris e na votação do favorito do ano', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-09-15T12:00:00Z'))
-      await page.goto('/')
+      await page.goto('/app')
       await page.getByRole('button', { name: 'Desafios', exact: true }).click()
       await page.getByRole('button', { name: 'Arco-íris', exact: true }).click()
       await page.getByRole('button', { name: 'Azul', exact: true }).click()
@@ -53,7 +53,7 @@ for (const width of [390, 1440]) {
 
     test('troca o ano sem sair da categoria e explica que o A a Z é livre', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-09-15T12:00:00Z'))
-      await page.goto('/')
+      await page.goto('/app')
       await page.getByRole('button', { name: 'Desafios', exact: true }).click()
       const rainbow = page.getByRole('button', { name: 'Arco-íris', exact: true })
       const year = page.getByLabel('Diário de')

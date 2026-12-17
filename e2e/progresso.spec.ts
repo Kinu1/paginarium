@@ -51,7 +51,7 @@ test('calcula pela página atual e permite salvar e reabrir o percentual do e-bo
 
 test('trocar formato antes de salvar preserva separadamente páginas e percentual do audiobook', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto('/app')
   const cover = page.getByRole('button', { name: /^Abrir O atlas das marés/ })
   const dialog = page.getByRole('dialog')
   const format = dialog.getByLabel('Formato da leitura')

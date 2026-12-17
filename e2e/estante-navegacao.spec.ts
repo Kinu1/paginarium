@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('encontra livros por título, autoria e tag sem acentos', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/app')
   const shelf = page.getByRole('region', { name: 'Meus livros' })
   const search = shelf.getByRole('searchbox')
   for (const term of ['  MARES  ', 'marés', 'valenca', 'ficcao', 'FICÇÃO']) {
@@ -18,7 +18,7 @@ test('encontra livros por título, autoria e tag sem acentos', async ({ page }) 
 })
 
 test('mantém o título, o total e a coleção ao navegar, recarregar e voltar', async ({ page }) => {
-  await page.goto('/?origem=demo')
+  await page.goto('/app?origem=demo')
   const header = page.locator('.page-header')
   const collections = page.getByRole('complementary')
   await page.getByRole('button', { name: /Meus favoritos 1/ }).click()
@@ -49,6 +49,7 @@ test('mantém o título, o total e a coleção ao navegar, recarregar e voltar',
 
 test('a lista de outro ano abre com o total correspondente', async ({ page }) => {
   await page.goto('/?colecao=lista-do-ano&ano=2024')
+  await expect(page).toHaveURL(/\/app\/?\?colecao=lista-do-ano&ano=2024$/)
   const year = page.getByLabel('Ano da lista de leitura')
   const header = page.locator('.page-header')
   await expect(year).toHaveValue('2024')
@@ -65,14 +66,14 @@ test('a lista de outro ano abre com o total correspondente', async ({ page }) =>
 for (const width of [320, 390]) {
   test('atalho para os livros funciona com teclado em ' + width + ' px', async ({ page }) => {
     await page.setViewportSize({ width, height: 667 })
-    await page.goto('/')
+    await page.goto('/app')
     const jump = page.getByRole('button', { name: 'Ver meus livros' })
     await expect(jump).toBeInViewport()
     await jump.press('Enter')
     const heading = page.getByRole('heading', { name: 'Meus livros', exact: true })
     await expect(heading).toBeFocused()
     await expect(heading).toBeInViewport()
-    await expect(page).toHaveURL(/\/$/)
+    await expect(page).toHaveURL(/\/app\/?$/)
     await page.getByLabel('Coleção', { exact: true }).selectOption('favorites')
     await expect(page.getByRole('heading', { name: 'Favoritos', exact: true, level: 1 })).toBeFocused()
     await expect(jump).toHaveCount(0)

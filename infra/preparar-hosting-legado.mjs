@@ -27,7 +27,8 @@ const html = join(exporter, 'index.html')
 writeFileSync(html, readFileSync(html, 'utf8').replace('__PAGINARIUM_NEW_ORIGIN__', origin.origin))
 
 const original = JSON.parse(readFileSync(join(repo, 'firebase.json'), 'utf8')).hosting
-const hosting = { ...original, public: 'public' }
+// O build anterior tem uma única entrada HTML, inclusive para as ações de conta.
+const hosting = { ...original, public: 'public', rewrites: [{ source: '**', destination: '/index.html' }] }
 hosting.headers.push({
   source: '/recuperar-rascunhos{,/**}',
   headers: [

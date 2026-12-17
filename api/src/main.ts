@@ -37,10 +37,14 @@ async function bootstrap() {
   app.useBodyParser("json", { limit: "2mb" });
   if (process.env.SERVE_WEB === "true") {
     const webRoot = fileURLToPath(new URL("../public/", import.meta.url));
-    const index = join(webRoot, "index.html");
-    await access(index);
-    server.get(["/", "/conta/acao"], (_request, response) => {
-      response.set("Cache-Control", "no-store").sendFile(index);
+    const landing = join(webRoot, "index.html");
+    const diary = join(webRoot, "app", "index.html");
+    await Promise.all([access(landing), access(diary)]);
+    server.get(["/", "/sobre"], (_request, response) => {
+      response.set("Cache-Control", "no-store").sendFile(landing);
+    });
+    server.get(["/app", "/conta/acao"], (_request, response) => {
+      response.set("Cache-Control", "no-store").sendFile(diary);
     });
     app.useStaticAssets(webRoot, { index: false, redirect: false, dotfiles: "deny" });
   }

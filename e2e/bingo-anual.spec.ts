@@ -5,7 +5,7 @@ import type { YearState } from '../shared/contracts'
 test('edita um bingo antigo na demonstração pelo celular e conserva a casa marcada', async ({ page }) => {
   const year = new Date().getFullYear()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/app')
   await page.evaluate((target) => {
     localStorage.setItem('paginarium:demo:v1:year:' + target, JSON.stringify({
       revision: 1, squares: { '24': '*' }, letters: {}, colors: {}, monthly: {}, rounds: {},
@@ -31,7 +31,7 @@ test('edita um bingo antigo na demonstração pelo celular e conserva a casa mar
 
 test('confirma o descarte de textos não salvos pelo teclado e por Cancelar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/app')
   await page.getByRole('button', { name: 'Desafios', exact: true }).click()
   const edit = page.getByRole('button', { name: 'Editar textos' })
   const dialog = page.getByRole('dialog')
