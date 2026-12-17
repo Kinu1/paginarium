@@ -1,5 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { conferirLuasDeObservatorio } from './helpers/lua'
+
+async function conferirFundoPublico(page: Page) {
+  // O diálogo torna o fundo inacessível aos leitores de tela, mas ele continua visível.
+  await expect(page.locator('#landing-title')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Minha estante', includeHidden: true })).toHaveCount(0)
+  expect(new URL(page.url()).pathname).toBe('/')
+}
 
 for (const width of [320, 390, 480, 768, 1440]) {
   test(`apresenta o Paginarium sem conta em ${width} px`, async ({ page }) => {
@@ -32,7 +39,7 @@ for (const width of [320, 390, 480, 768, 1440]) {
     await expect(page.getByRole('heading', { name: 'Ritmo e calendário' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'O livro acaba. O que ele deixou fica.' })).toBeVisible()
     expect(apiRequests).toEqual([])
-    await expect(page.getByRole('link', { name: 'Começar meu diário' })).toHaveAttribute('href', '/app?conta=criar')
+    await expect(page.getByRole('link', { name: 'Começar meu diário' })).toHaveAttribute('href', '/?conta=criar')
     await expect(page.getByRole('link', { name: 'Explorar demonstração' })).toHaveAttribute('href', '/app?modo=demo')
   })
 }
@@ -52,18 +59,63 @@ test('vai da apresentação para a estante e volta pelo atalho', async ({ page }
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
-test('abre o cadastro e o login pelos atalhos da apresentação', async ({ page }) => {
+for (const width of [390, 1440]) {
+  test(`mantém a apresentação ao entrar, criar conta, recuperar a senha ou cancelar em ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.route('**/api/auth/session', route => route.fulfill({ json: { user: null } }))
+    await page.route('**/api/auth/login', route => route.fulfill({ status: 401, json: { message: 'E-mail ou senha incorretos.' } }))
+    const entradasNoApp: string[] = []
+    page.on('request', request => {
+      const url = new URL(request.url())
+      if ((request.isNavigationRequest() && /^\/app\/?$/.test(url.pathname)) ||
+        (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/'))) entradasNoApp.push(url.pathname)
+    })
+    await page.goto('/')
+    const dialog = page.getByRole('dialog')
+    const login = page.getByRole('link', { name: 'Entrar', exact: true })
+    await login.click()
+    await expect(dialog).toHaveAccessibleName('Entre no Paginarium')
+    await conferirFundoPublico(page)
+    await dialog.getByLabel('E-mail', { exact: true }).fill('leitor@example.test')
+    await dialog.getByLabel('Senha', { exact: true }).fill('senha-de-teste')
+    await dialog.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(dialog.getByRole('alert')).toContainText('E-mail ou senha incorretos.')
+    await conferirFundoPublico(page)
+    await dialog.getByRole('button', { name: 'Esqueci minha senha' }).click()
+    await expect(dialog).toHaveAccessibleName('Recupere sua senha')
+    await conferirFundoPublico(page)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(login).toBeFocused()
+    const cadastro = page.getByRole('link', { name: 'Criar conta', exact: true })
+    await cadastro.click()
+    await expect(dialog).toHaveAccessibleName('Crie sua estante')
+    await expect(dialog.getByLabel('Confirmar senha')).toBeVisible()
+    await conferirFundoPublico(page)
+    await dialog.getByRole('button', { name: 'Voltar para entrar' }).click()
+    await expect(dialog).toHaveAccessibleName('Entre no Paginarium')
+    await dialog.getByRole('button', { name: 'Fechar' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(cadastro).toBeFocused()
+    await conferirFundoPublico(page)
+    expect(entradasNoApp).toEqual([])
+  })
+}
+
+test('voltar e avançar preservam a apresentação e o acesso em links compartilhados', async ({ page }) => {
   await page.route('**/api/auth/session', route => route.fulfill({ json: { user: null } }))
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Criar conta', exact: true }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('heading', { name: 'Crie sua estante' })).toBeVisible()
-  await expect(page).toHaveURL(/\/app\/?$/)
-  await expect(dialog.locator('input[autocomplete="new-password"]').first()).toBeVisible()
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Entrar', exact: true }).click()
-  await expect(dialog.getByRole('heading', { name: 'Entre no Paginarium' })).toBeVisible()
-  await expect(page).toHaveURL(/\/app\/?$/)
+  await page.goto('/?utm_source=clube#diario')
+  const atalho = page.getByRole('link', { name: 'Já tenho conta' })
+  await atalho.click()
+  const dialog = page.getByRole('dialog', { name: 'Entre no Paginarium' })
+  await expect(dialog).toBeVisible()
+  await page.goBack()
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL('/?utm_source=clube#diario')
+  await expect(atalho).toBeFocused()
+  await page.goForward()
+  await expect(dialog).toBeVisible()
+  await conferirFundoPublico(page)
 })
 
 test('a demonstração não consulta a sessão e permite abrir o login', async ({ page }) => {
@@ -78,6 +130,7 @@ test('a demonstração não consulta a sessão e permite abrir o login', async (
   expect(sessionCalls).toBe(0)
   await page.getByRole('button', { name: 'Entrar na minha conta', exact: true }).first().click()
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Entre no Paginarium' })).toBeVisible()
+  await conferirFundoPublico(page)
   expect(sessionCalls).toBeGreaterThan(0)
 })
 
@@ -89,14 +142,19 @@ for (const path of ['/sobre', '/sobre/', '/?utm_source=teste']) {
   })
 }
 
-test('preserva links de acesso e demonstração do endereço antigo', async ({ page }) => {
+test('abre os antigos links de autenticação sobre a apresentação e mantém a demonstração separada', async ({ page }) => {
   await page.route('**/api/auth/session', route => route.fulfill({ json: { user: null } }))
   await page.goto('/?conta=entrar')
   await expect(page.getByRole('dialog', { name: 'Entre no Paginarium' })).toBeVisible()
-  await expect(page).toHaveURL(/\/app\/?$/)
-  await page.goto('/?auth=google-error')
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Não foi possível entrar com Google')
-  await expect(page).toHaveURL(/\/app\/?$/)
+  await conferirFundoPublico(page)
+  for (const path of ['/?auth=google-error', '/app?auth=google-error']) {
+    await page.goto(path)
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Não foi possível entrar com Google')
+    await conferirFundoPublico(page)
+  }
+  await page.goto('/app?conta=criar')
+  await expect(page.getByRole('dialog', { name: 'Crie sua estante' })).toBeVisible()
+  await conferirFundoPublico(page)
   await page.goto('/?modo=demo')
   await expect(page.getByRole('heading', { name: 'Minha estante' })).toBeVisible()
   await expect(page).toHaveURL(/\/app\/?\?modo=demo$/)
@@ -106,5 +164,5 @@ test('o endereço de ação de e-mail com barra final continua independente da a
   await page.goto('/conta/acao/?mode=resetPassword&oobCode=ficticio')
   await expect(page.getByRole('heading', { name: 'Redefina sua senha' })).toBeVisible()
   await expect(page).toHaveURL(/\/conta\/acao\/$/)
-  await expect(page.getByRole('link', { name: 'Voltar ao Paginarium' })).toHaveAttribute('href', '/app')
+  await expect(page.getByRole('link', { name: 'Voltar ao Paginarium' })).toHaveAttribute('href', '/?conta=entrar')
 })

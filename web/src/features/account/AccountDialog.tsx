@@ -13,10 +13,11 @@ interface AccountDialogProps {
   onClose: () => void
   onUserChange: (user: AccountUser | null) => void
   initialError: string
+  onGuestModeChange?: (mode: 'login' | 'register' | 'reset') => void
   initialMode?: 'login' | 'register'
 }
 
-export function AccountDialog({ user, pending, onClose, onUserChange, initialError, initialMode = 'login' }: AccountDialogProps) {
+export function AccountDialog({ user, pending, onClose, onUserChange, onGuestModeChange, initialError, initialMode = 'login' }: AccountDialogProps) {
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,6 +37,7 @@ export function AccountDialog({ user, pending, onClose, onUserChange, initialErr
         : 'Entre no Paginarium'
   function changeMode(next: typeof mode) {
     setMode(next)
+    onGuestModeChange?.(next)
     setError('')
     setNotice('')
     setPassword('')

@@ -76,7 +76,7 @@ export function EmailAction({ link }: { link: EmailActionLink }) {
         <p role="alert">Link inválido. Volte à estante para solicitar outro.</p>
       )}
       {error && <p role="alert" className="form-error">{error}</p>}
-      <a className="text-action" href="/app">Voltar ao Paginarium</a>
+      <a className="text-action" href="/?conta=entrar">Voltar ao Paginarium</a>
     </main>
   )
 }

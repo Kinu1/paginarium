@@ -130,7 +130,7 @@ test("OAuth vincula a resposta ao navegador e inclui o verificador PKCE na troca
   assert.equal(mock.mock.callCount(), 1);
 });
 
-test("o retorno do Google abre a estante, inclusive quando o login falha", async (t) => {
+test("o Google abre a estante no sucesso e retorna à apresentação na falha", async (t) => {
   const env = {
     FIREBASE_PROJECT_ID: "demo-paginarium", DATABASE_URL: "postgres://local/test",
     APP_ORIGIN: "http://localhost:5173", NODE_ENV: "test",
@@ -163,8 +163,8 @@ test("o retorno do Google abre a estante, inclusive quando o login falha", async
   await controller.googleCallback(req, res, "estado", undefined);
   await controller.googleCallback(req, res, "estado", "codigo");
   assert.deepEqual(res.redirect.mock.calls.map((call) => call.arguments), [
-    [303, env.APP_ORIGIN + "/app?auth=google-error"],
-    [303, env.APP_ORIGIN + "/app?auth=google-error"],
+    [303, env.APP_ORIGIN + "/?auth=google-error"],
+    [303, env.APP_ORIGIN + "/?auth=google-error"],
     [303, env.APP_ORIGIN + "/app"],
   ]);
 });
