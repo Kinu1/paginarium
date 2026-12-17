@@ -10,6 +10,7 @@
 .an-heading {display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin:1.6rem 0 1rem}
 .an-heading h2,.an-picker h3,.an-round h3 {font:normal 1.65rem Georgia,serif;margin:0}
 .an-heading span {font-size:.85rem;color:#535f68}
+.an-hint {color:#535f68;font-size:.9rem;margin:-.45rem 0 1rem}
 .an-grid {display:grid;gap:.45rem;grid-template-columns:repeat(5,minmax(0,1fr))}
 .an-cell,.an-free {min-height:78px;border:1px solid #d3cec2;border-radius:.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.4rem;padding:.5rem;background:#fffdf7;color:#243548}
 .an-cell {cursor:pointer}
@@ -76,6 +77,7 @@
 }
 .an-label-editor :is(button,input):focus-visible { outline: 2px solid #886024; outline-offset: 2px; }
 .an-label-editor footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; border-top: 1px solid #dcd7cb; }
+.an-label-editor footer[hidden] { display: none; }
 .an-label-editor .an-label-primary { background: #112536; color: #faf8f2; }
 .an-label-editor button:disabled { opacity: .6; cursor: default; }
 .an-compare-labels { list-style: none; margin: .6rem 0 0; padding: 0; }

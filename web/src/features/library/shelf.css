@@ -244,6 +244,9 @@
 }
 .overview-panel button:focus-visible { outline: 3px solid #8b632b; outline-offset: 3px; }
 
+.shelf-jump { display: none; }
+#shelf-books-heading { scroll-margin-block-start: 1rem; }
+
 .lunar-library .shelf-section {
   margin: 0;
   padding: clamp(.8rem, 2cqw, 1.5rem);
@@ -319,6 +322,13 @@
   .lunar-library .shelf-search input { width: 100%; }
 }
 @container (max-width: 30rem) {
+  .shelf-jump {
+    display: flex; justify-content: center; align-items: center; gap: .5rem;
+    width: 100%; min-height: 2.75rem; margin-bottom: .8rem; padding: .4rem .75rem;
+    border: 1px solid var(--shelf-line); border-radius: .6rem;
+    background: var(--lunar-surface, #fffaf0); color: #654525; font-size: .86rem; font-weight: 700;
+  }
+  .shelf-jump:hover { background: #f0e5d4; }
   .shelf-overview { grid-template-columns: minmax(0, 1fr); }
   .overview-week-days { gap: .3rem; }
   .current-reading {

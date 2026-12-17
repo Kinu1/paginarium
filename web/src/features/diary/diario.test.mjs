@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { activityByDay, completedByWork, ratingText, setStatus } from './model.ts'
+import { activityByDay, changeDraftStatus, completedByWork, ratingText, setStatus } from './model.ts'
 import { draftKey, recoverDraft } from './draft.ts'
+import { changeProgressChoice, initialProgressChoices } from './readingProgress.ts'
 import { withReadingDefaults, pageProgress, readingProblem } from '../../journal/reading.ts'
 
 const book = { id: 'b', revision: 1, workKey: '/works/OL1W', status: 'want',
@@ -107,4 +108,38 @@ test('livros antigos carregam campos vazios e validar progresso respeita zero e 
   assert.equal(readingProblem({...legacy,started:'2026-01-31'}),null)
   assert.ok(readingProblem({...legacy,started:'2026-02-01'}))
   assert.ok(readingProblem({...legacy,currentPage:101,totalPages:100}))
+})
+
+test('o seletor desfaz a conclusão do rascunho sem tocar em leituras salvas', () => {
+  const saved = setStatus({ ...book, status: 'read', readings: [january] }, 'rereading', '2026-10-01')
+  const [old, active] = saved.readings
+  const completed = changeDraftStatus(saved, saved, 'read', '2026-10-05')
+  const preview = { ...completed, readings: [old, {
+    ...completed.readings[1], rating: 5, favorite: true, review: 'Um texto ainda não salvo.', currentPage: 42, totalPages: 210,
+  }] }
+  const resumed = changeDraftStatus(preview, saved, 'rereading', '2026-10-05')
+  assert.equal(resumed.readings.length, 2)
+  assert.deepEqual(resumed.readings[0], january)
+  assert.deepEqual(resumed.readings[1], { ...active, review: 'Um texto ainda não salvo.', currentPage: 42, totalPages: 210 })
+  assert.equal(changeDraftStatus(completed, completed, 'rereading', '2026-10-06').readings.length, 3)
+  assert.equal(setStatus(completed, 'rereading', '2026-10-06').readings.length, 3)
+})
+
+test('os formatos retomam o próprio progresso, inclusive a partir de um rascunho recuperado', () => {
+  const [initial] = setStatus(book, 'reading', '2026-10-01').readings
+  const saved = { ...initial, currentPage: 42, totalPages: 210, progressPercent: 20 }
+  const audio = changeProgressChoice(saved, initialProgressChoices(saved), 'audio')
+  assert.deepEqual(audio.progress, { format: 'audio', currentPage: null, totalPages: null, progressPercent: null })
+  const audioEdit = { ...saved, ...audio.progress, progressPercent: 35 }
+  const physical = changeProgressChoice(audioEdit, audio.choices, 'physical')
+  assert.deepEqual(physical.progress, { format: 'physical', currentPage: 42, totalPages: 210, progressPercent: 20 })
+  const restored = changeProgressChoice(audioEdit, initialProgressChoices(saved), 'physical')
+  assert.deepEqual(restored.progress, physical.progress)
+  const audioAgain = changeProgressChoice({ ...saved, ...physical.progress }, physical.choices, 'audio')
+  assert.equal(audioAgain.progress.progressPercent, 35)
+  const ebook = changeProgressChoice(saved, physical.choices, 'ebook')
+  assert.equal(ebook.progress.currentPage, 42)
+  const percent = changeProgressChoice({ ...saved, ...ebook.progress }, ebook.choices, 'ebook', 'percentage')
+  assert.equal(percent.progress.currentPage, null)
+  assert.equal(percent.progress.progressPercent, 20)
 })

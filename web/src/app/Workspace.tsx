@@ -26,6 +26,7 @@ import { ReadingConstellation } from '@/features/diary/ReadingConstellation'
 import { usePendingDrafts } from '@/features/diary/usePendingDrafts'
 import { CatalogDialog } from '@/features/catalog/CatalogDialog'
 import { Shelf } from '@/features/library/Shelf'
+import { booksInCollection, collectionYear, readShelfCollection, writeShelfCollection, type ShelfCollection, type ShelfScope } from '@/features/library/shelfCollection'
 import { Button } from '@/components/ui/button'
 
 const Challenges = lazy(async () => {
@@ -40,7 +41,6 @@ const pages = [
   { id: 'annual', label: 'Desafios', short: 'Desafios', icon: Trophy },
 ] as const
 type Page = (typeof pages)[number]['id']
-type Scope = 'all' | 'planned' | 'favorites'
 const titles: Record<Page, string> = { shelf: 'Minha estante', history: 'Livros lidos', activity: 'Dias de leitura', annual: 'Desafios' }
 const dateLabel = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -52,7 +52,8 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
   const owner = user?.uid
   const {journal, challenges, drafts} = useMemo(() => createWorkspaceServices(owner), [owner])
   const [page, setPage] = useState<Page>('shelf')
-  const [scope, setScope] = useState<Scope>('all')
+  const [collection, setCollection] = useState(() => readShelfCollection(window.location.search))
+  const { scope } = collection
   const [dialog, setDialog] = useState<'catalog' | null>(null)
   const [selected, setSelected] = useState<{ id: string; readingId?: string; section?: 'reading' } | null>(null)
   usePendingDrafts(owner, drafts, selected?.id)
@@ -65,20 +66,43 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
   const {enabled: soundsEnabled, toggleSounds, playSound} = useLunarSounds()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const modalTrigger = useRef<HTMLElement | null>(null)
+  const title = page === 'shelf' && scope !== 'all'
+    ? (scope === 'favorites' ? 'Favoritos' : 'Lista do ano')
+    : titles[page]
   useEffect(() => {
-    document.title = titles[page] + ' · Paginarium'
-  }, [page])
+    document.title = title + ' · Paginarium'
+  }, [title])
+  useEffect(() => {
+    function restoreCollection() {
+      const next = readShelfCollection(window.location.search)
+      if (next.scope === scope && collectionYear(next) === collectionYear(collection)) return
+      setPage('shelf')
+      setCollection(next)
+      requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }))
+    }
+    window.addEventListener('popstate', restoreCollection)
+    return () => window.removeEventListener('popstate', restoreCollection)
+  }, [collection, scope])
   useEffect(() => {
     if (!toast) return
     const timer = setTimeout(() => setToast(''), 4500)
     return () => clearTimeout(timer)
   }, [toast])
-  function navigate(target: Page, nextScope: Scope = 'all') {
+  function navigate(target: Page, nextScope: ShelfScope = 'all') {
     if (target !== page || nextScope !== scope) void playSound('page')
+    const next: ShelfCollection = nextScope === 'planned'
+      ? { scope: nextScope, year: collectionYear(collection) }
+      : { scope: nextScope }
+    writeShelfCollection(next, 'pushState')
     setPage(target)
-    setScope(nextScope)
+    setCollection(next)
     window.scrollTo(0, 0)
     requestAnimationFrame(() => titleRef.current?.focus())
+  }
+  function changePlannedYear(year: number) {
+    const next: ShelfCollection = { scope: 'planned', year }
+    writeShelfCollection(next, 'replaceState')
+    setCollection(next)
   }
   function openCatalog() {
     modalTrigger.current = document.activeElement as HTMLElement
@@ -110,7 +134,10 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
     })
   }
   const current = books.find((item) => item.id === selected?.id)
-  const countRead = books.filter((book) => book.readings.some((reading) => reading.finished)).length
+  const collectionBooks = booksInCollection(books, collection)
+  const countRead = scope === 'all' ? books.filter(book => book.readings.some(reading => reading.finished)).length : 0
+  const count = collectionBooks.length
+  const countLabel = count + (count === 1 ? ' livro' : ' livros')
   const currentUser = user?.displayName || user?.email || 'Sua conta'
   return (
     <CoverContext.Provider value={journal}><div className="app-shell lunar-shell">
@@ -198,19 +225,15 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
           <header className="page-header">
             <div>
               <h1 tabIndex={-1} ref={titleRef}>
-                {titles[page]}
+                {title}
               </h1>
               {page === 'shelf' && (
                 <p>
                   {loading
                     ? 'Carregando livros…'
-                    : books.length +
-                      ' ' +
-                      (books.length === 1 ? 'livro na estante' : 'livros na estante') +
-                      ' · ' +
-                      countRead +
-                      ' ' +
-                      (countRead === 1 ? 'livro lido' : 'livros lidos')}
+                    : scope === 'all'
+                      ? countLabel + ' na estante · ' + countRead + (countRead === 1 ? ' livro lido' : ' livros lidos')
+                      : countLabel + ' na coleção'}
                 </p>
               )}
             </div>
@@ -229,7 +252,7 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
               <select
                 id="collection-scope"
                 value={scope}
-                onChange={(e) => navigate('shelf', e.target.value as Scope)}
+                onChange={(e) => navigate('shelf', e.target.value as ShelfScope)}
               >
                 <option value="all">Todos os livros</option>
                 <option value="favorites">Favoritos</option>
@@ -250,7 +273,8 @@ export function Workspace({ user, onAccount }: { user: AccountUser | null; onAcc
             </div>
           ) : page === 'shelf' ? (
             <div key="shelf" className="lunar-view">
-              <Shelf key={scope} books={books} scope={scope} onOpen={openBook} onAdd={openCatalog}
+              <Shelf key={scope} books={books} inScope={collectionBooks} collection={collection}
+                onYearChange={changePlannedYear} onOpen={openBook} onAdd={openCatalog}
                 onRegister={(book, readingId) => openBook(book, readingId, 'reading')}
                 onCalendar={() => navigate('activity')} onChallenges={() => navigate('annual')}
                 onCollection={nextScope => navigate('shelf', nextScope)} />

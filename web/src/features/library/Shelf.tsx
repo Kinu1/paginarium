@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
+  ArrowDown,
   BookOpen,
   Bookmark,
   Check,
@@ -17,17 +18,21 @@ import { Button } from '@/components/ui/button'
 import { statusLabels } from '@/journal/readingLabels'
 import { Moons } from '@/features/diary/MoonRating'
 import { ShelfOverview } from './ShelfOverview'
+import { collectionYear, isFavoriteBook, type ShelfCollection, type ShelfScope } from './shelfCollection'
 import './shelf.css'
 
 type Status = Book['status']
-type Scope = 'all' | 'favorites' | 'planned'
 const statusIcons = { want: Bookmark, reading: BookOpen, rereading: RotateCcw, read: Check, abandoned: Pause }
-const scopes: Record<Scope, string> = {
+const scopes: Record<ShelfScope, string> = {
   all: 'Meus livros',
   favorites: 'Meus favoritos',
-  planned: 'Lista do ano',
+  planned: 'Livros planejados',
 }
 const statusFilters = ['all', 'reading', 'rereading', 'want', 'read', 'abandoned'] as const
+function fold(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
+}
+
 function filterLabel(value: (typeof statusFilters)[number]) {
   if (value === 'all') return 'Todos'
   if (value === 'read') return 'Lidos'
@@ -37,7 +42,9 @@ function filterLabel(value: (typeof statusFilters)[number]) {
 
 export function Shelf({
   books,
-  scope,
+  inScope,
+  collection,
+  onYearChange,
   onOpen,
   onAdd,
   onRegister,
@@ -46,7 +53,9 @@ export function Shelf({
   onCollection,
 }: {
   books: Book[]
-  scope: Scope
+  inScope: Book[]
+  collection: ShelfCollection
+  onYearChange: (year: number) => void
   onOpen: (book: Book, readingId?: string) => void
   onAdd: () => void
   onRegister: (book: Book, readingId?: string) => void
@@ -57,36 +66,38 @@ export function Shelf({
   const [status, setStatus] = useState<Status | 'all'>('all')
   const [order, setOrder] = useState<'shelf' | 'az' | 'za'>('shelf')
   const [keyword, setKeyword] = useState('')
-  const currentYear = new Date().getFullYear()
-  const [year, setYear] = useState(currentYear)
-  const plannedYears = [...new Set([currentYear, year, ...books.flatMap((book) => book.plannedYears)])]
-    .sort((a, b) => b - a)
-  const inScope = books.filter(
-    (book) =>
-      scope === 'all' ||
-      (scope === 'planned'
-        ? book.plannedYears.includes(year)
-        : book.readings.some((reading) => reading.favorite)),
-  )
+  const booksHeading = useRef<HTMLHeadingElement>(null)
+  const { scope } = collection
+  const year = collectionYear(collection)
+  const plannedYears = scope === 'planned'
+    ? [...new Set([new Date().getFullYear(), year, ...books.flatMap(book => book.plannedYears)])].sort((a, b) => b - a)
+    : []
+  const search = fold(keyword.trim())
   const filtered = inScope.filter(
     (book) =>
       (status === 'all' || book.status === status) &&
-      [book.title, book.author, ...book.tags].some((s) =>
-        s.toLocaleLowerCase('pt-BR').includes(keyword.trim().toLocaleLowerCase('pt-BR')),
-      ),
+      (!search || [book.title, book.author, ...book.tags].some(value => fold(value).includes(search))),
   )
   if (order !== 'shelf')
     filtered.sort((a, b) => (order === 'az' ? 1 : -1) * a.title.localeCompare(b.title, 'pt-BR'))
   return (
     <div className="lunar-library">
       {scope === 'all' && (
-        <ShelfOverview books={books} onOpen={onOpen} onRegister={onRegister} onCalendar={onCalendar}
-          onChallenges={onChallenges} onCollection={onCollection} />
+        <>
+          <button type="button" className="shelf-jump" onClick={() => {
+            booksHeading.current?.focus({ preventScroll: true })
+            booksHeading.current?.scrollIntoView({ block: 'start' })
+          }}>
+            Ver meus livros <ArrowDown aria-hidden="true" size={16} />
+          </button>
+          <ShelfOverview books={books} onOpen={onOpen} onRegister={onRegister} onCalendar={onCalendar}
+            onChallenges={onChallenges} onCollection={onCollection} />
+        </>
       )}
       <section className="shelf-section" aria-labelledby="shelf-books-heading">
         <div className="section-line shelf-heading">
           <div className="section-title">
-            <h2 id="shelf-books-heading">{scopes[scope]}</h2>
+            <h2 id="shelf-books-heading" ref={booksHeading} tabIndex={-1}>{scopes[scope]}</h2>
             <span aria-live="polite" aria-atomic="true">
               {filtered.length !== inScope.length && filtered.length + ' de '}{inScope.length} {inScope.length === 1 ? 'livro' : 'livros'}
             </span>
@@ -95,7 +106,7 @@ export function Shelf({
             {scope === 'planned' && (
               <label className="sort-control">
                 <span>Ano</span>
-                <select aria-label="Ano da lista de leitura" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                <select aria-label="Ano da lista de leitura" value={year} onChange={(e) => onYearChange(Number(e.target.value))}>
                   {plannedYears.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
                 <ChevronDown size={14} />
@@ -152,7 +163,7 @@ export function Shelf({
           <div className="shelf-grid">
             {filtered.map((book) => {
               const Icon = statusIcons[book.status]
-              const favorite = book.readings.some((reading) => reading.favorite)
+              const favorite = isFavoriteBook(book)
               const rating = book.readings.filter(reading => reading.finished).at(-1)?.rating
               const ratingText = book.status === 'read' && rating != null ? rating.toLocaleString('pt-BR') : ''
               return (

@@ -12,5 +12,7 @@ export const libraryEditionKey = z.union([
     .regex(/^isbn:97[89]\d{10}$/)
     .refine((value) => isbn13(value.slice(5)) === value.slice(5)),
 ]);
+export const parseSource = (value: unknown) =>
+  parse(z.object({ source: z.literal("google-books").optional() }), { source: value }).source;
 export const parseQuery = (value: unknown) =>
   parse(z.string().trim().min(1).max(200), value);

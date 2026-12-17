@@ -118,7 +118,7 @@ test("a Open Library não apresenta uma edição diferente ou sem ISBN em pesqui
   );
 });
 
-test("consulta os provedores de ISBN em paralelo e preserva a ordem do Google sem enviar credenciais às outras fontes", async (t) => {
+test("separa Google da consulta padrão, que busca o ISBN brasileiro em paralelo", async (t) => {
   const old = process.env.GOOGLE_BOOKS_API_KEY;
   process.env.GOOGLE_BOOKS_API_KEY = "fixture-catalogo";
   t.after(() => {
@@ -164,7 +164,13 @@ test("consulta os provedores de ISBN em paralelo e preserva a ordem do Google se
     }
     assert.equal(address.hostname, "openlibrary.org");
     assert.match(address.searchParams.get("fields"), /editions\.isbn/);
-    return Response.json({ docs: [] });
+    return Response.json({
+      docs: [{
+        key: "/works/OL7W",
+        title: "BR",
+        editions: { docs: [{ key: "/books/OL7M", isbn: [brazilian] }] },
+      }],
+    });
   });
   const catalog = new CatalogSearch(
     new OpenLibraryCatalog(),
@@ -172,26 +178,27 @@ test("consulta os provedores de ISBN em paralelo e preserva a ordem do Google se
     new BrasilCatalog(),
   );
   const searching = catalog.search(brazilian);
-  assert.deepEqual(calls, [
-    "brasilapi.com.br",
-    "openlibrary.org",
-    "www.googleapis.com",
-  ]);
+  assert.deepEqual(calls, ["brasilapi.com.br", "openlibrary.org"]);
   release();
   const groups = await searching;
+  assert.deepEqual(groups.map((g) => g.source), ["brasil-api", "open-library"]);
+  assert.equal(groups[0].books[0].editionKey, "isbn:" + brazilian);
+  assert.equal(groups[0].matchedIsbn, brazilian);
+  assert.equal(groups[1].matchedIsbn, brazilian);
+  assert.equal(groups[1].books[0].editionKey, "/books/OL7M");
+  calls.length = 0;
+  const googleGroups = await catalog.search(brazilian, "google-books");
+  assert.deepEqual(calls, ["www.googleapis.com"]);
+  assert.deepEqual(googleGroups.map((g) => g.source), ["google-books"]);
+  assert.equal(googleGroups[0].matchedIsbn, undefined);
   assert.deepEqual(
-    groups.map((g) => g.source),
-    ["brasil-api", "open-library", "google-books"],
-  );
-  assert.deepEqual(
-    groups[2].books.map((b) => b.title),
+    googleGroups[0].books.map((b) => b.title),
     ["Último", "Primeiro"],
   );
   assert.ok(
-    groups[2].books[0].coverUrl.startsWith("https://books.google.com/"),
+    googleGroups[0].books[0].coverUrl.startsWith("https://books.google.com/"),
   );
-  assert.equal(groups[2].books[1].coverUrl, null);
-  assert.equal(groups[0].books[0].editionKey, "isbn:" + brazilian);
+  assert.equal(googleGroups[0].books[1].coverUrl, null);
 });
 
 test("consulta em português no Google e amplia apenas quando não há resultados", async (t) => {
@@ -252,6 +259,10 @@ test("separa ausência de resultados, falha parcial, indisponibilidade total e G
   );
   await assert.rejects(
     catalog.search(isbn),
+    (error) => error.getStatus() === 503,
+  );
+  await assert.rejects(
+    catalog.search(brazilian, "google-books"),
     (error) => error.getStatus() === 503,
   );
   assert.equal(googleCalls, 0);
