@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, Heart, Grid2X2, Type, Palette, Trophy } from 'lucide-react';
+import { BookOpen, Check, Heart, Grid2X2, List, Pencil, Plus, Type, Palette, Trophy } from 'lucide-react';
 import type { Book, YearState } from '@contracts/contracts';
 import type { Journal } from '@/journal/Journal';
 import { BookCover } from '@/components/books/BookCover';
 import { CompetitionPanel } from './Competition';
 import { BingoEditor } from './BingoEditor';
+import { ChallengeBookPicker } from './ChallengeBookPicker';
+import { ConflictError } from '@/shared/ConflictError';
 import type { ChallengesApi } from './challengesApi'
-import { annualProgress, bracket, colors, inMonth, letters, months, squares } from './model';
+import { annualProgress, bingoSquares, bracket, colorLabel, colors, inMonth, letters, months } from './model';
 import './annual.css';
+import './annual-designs.css';
 
 type Props = {books: Book[]; journal: Journal; api: ChallengesApi | null; children?: ReactNode};
 type Group = keyof Omit<YearState,'revision' | 'squareLabels'>;
@@ -26,10 +29,24 @@ export function Annual({books,journal,api,children}: Props) {
   const now = new Date().getFullYear();
   const [year,setYear] = useState(now);
   const [category,setCategory] = useState<Category>('Bingo');
+  const [otherYear,setOtherYear] = useState<string|null>(null);
+  const yearSelect = useRef<HTMLSelectElement>(null);
   const years = [...new Set([now,now-1,now+1,year,...books.flatMap(b => [
     ...b.plannedYears, ...b.readings.flatMap(r => r.finished ? [+r.finished.slice(0,4)] : [])
   ])])].sort((a,b) => b-a);
-  const yearPicker = <label className="an-year-picker">Diário de <select value={year} onChange={e=>setYear(Number(e.target.value))}>{years.map(y=><option key={y}>{y}</option>)}</select></label>;
+  function closeYearForm() {
+    setOtherYear(null);
+    requestAnimationFrame(()=>yearSelect.current?.focus());
+  }
+  const yearPicker = otherYear === null ? <label className="an-year-picker">Diário de <select ref={yearSelect} value={year}
+    onChange={e=>e.target.value==='other' ? setOtherYear('') : setYear(Number(e.target.value))}>
+    {years.map(y=><option key={y}>{y}</option>)}<option value="other">Outro ano…</option>
+  </select></label> : <form className="annual-year-other" onSubmit={e=>{
+    e.preventDefault(); setYear(Number(otherYear)); closeYearForm();
+  }}><label>Outro ano<input autoFocus type="number" min="1000" max="9999" required step="1" inputMode="numeric"
+    value={otherYear} onChange={e=>setOtherYear(e.target.value)} placeholder={String(year)}/></label>
+    <button type="submit">Abrir ano</button><button type="button" onClick={closeYearForm}>Cancelar</button>
+  </form>;
   return <section className="annual">
     <YearJournal key={year} books={books} journal={journal} api={api} year={year} yearPicker={yearPicker}
       category={category} onCategoryChange={setCategory}>{children}</YearJournal>
@@ -42,7 +59,10 @@ function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChang
   const [editingLabels,setEditingLabels] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const [selection,setSelection] = useState<{group:Group,key:string,label:string}|null>(null);
+  const [view, setView] = useState<'grid' | 'list'>(() => window.matchMedia('(max-width: 640px)').matches ? 'list' : 'grid');
+  const [conflict,setConflict] = useState(false);
   const choiceButton = useRef<HTMLButtonElement|null>(null);
+  const restoreChoiceFocus = useRef(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [reload,setReload] = useState(0);
@@ -55,9 +75,28 @@ function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChang
   },[journal,year,reload]);
   const available = books.filter(b=>b.readings.some(r=>r.finished?.startsWith(year+'-')));
   const booksById = new Map(books.map(book=>[book.id,book]));
+  useEffect(()=>{
+    if (!selection && !busy && restoreChoiceFocus.current) {
+      restoreChoiceFocus.current = false;
+      choiceButton.current?.focus();
+    }
+  },[selection,busy]);
   function closePicker() {
+    restoreChoiceFocus.current = true;
     setSelection(null);
-    requestAnimationFrame(()=>choiceButton.current?.focus());
+    setError(''); setConflict(false);
+  }
+  async function refreshChoice() {
+    if (!selection || busy) return;
+    setBusy(true);
+    try {
+      const latest = await journal.getYear(year);
+      const value = latest[selection.group][selection.key];
+      const current = value === '*' ? 'Concluído' : !value ? 'Pendente' : booksById.get(value)?.title ?? 'Livro indisponível';
+      setState(latest); setConflict(false);
+      setError('Escolha atual: ' + current + '. Confira antes de confirmar a sua.');
+    } catch { setError('Não foi possível carregar a versão atual. Sua escolha continua aqui.'); }
+    finally { setBusy(false); }
   }
   async function select(group:Group,key:string,id:string) {
     if (!state || busy) return;
@@ -65,7 +104,11 @@ function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChang
     if(id) next[group][key] = id; else delete next[group][key];
     setBusy(true); setError('');
     try { setState(await journal.saveYear(year,next)); if (selection) closePicker(); }
-    catch(reason) {setError(reason instanceof Error ? reason.message : 'Não foi possível salvar a escolha.');}
+    catch(reason) {
+      if (selection && reason instanceof ConflictError) {
+        setConflict(true); setError('O desafio mudou em outra janela. Compare a versão atual antes de confirmar.');
+      } else setError(reason instanceof Error ? reason.message : 'Não foi possível salvar a escolha.');
+    }
     finally {setBusy(false);}
   }
   if(!state) return <>{yearPicker}<div role="status">{error || 'Abrindo o diário anual…'} {error && <button onClick={()=>setReload(n=>n+1)}>Tentar novamente</button>}</div>{children}</>;
@@ -73,7 +116,7 @@ function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChang
   const tournament=bracket(nominees,state.rounds);
   const winner = booksById.get(tournament.winner);
   const group = category==='Bingo' ? 'squares' : category==='De A a Z' ? 'letters' : 'colors';
-  const items=category==='Bingo'?squares.map((text, i) => state.squareLabels?.[i] ?? text):category==='De A a Z'?letters:Object.keys(colors);
+  const items=category==='Bingo'?bingoSquares(year, state.squareLabels):category==='De A a Z'?letters:Object.keys(colors);
   const progress = annualProgress(state);
   const done = progress.squares.done + progress.letters.done + progress.colors.done;
   const total = progress.squares.total + progress.letters.total + progress.colors.total;
@@ -99,7 +142,7 @@ function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChang
         <Icon aria-hidden="true" size={20}/><span>{c}</span><small id={metricId}>{categoryMetric[c]}</small>
       </button>;
     })}</nav>
-    {error && <p role="alert">{error} <button onClick={()=>{setSelection(null);setReload(n=>n+1)}}>Atualizar o diário</button></p>}
+    {error && !selection && <p role="alert">{error} <button onClick={()=>{setSelection(null);setReload(n=>n+1)}}>Atualizar o diário</button></p>}
     {category==='Competição' ? <CompetitionPanel books={books} api={api}/> : category!=='Favoritos' ? <>
       <div className="an-heading an-feature">
         <h2>{category==='Bingo'?'Bingo literário':category==='De A a Z'?'Um título por letra':'Arco-íris de capas'}</h2>
@@ -111,31 +154,51 @@ function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChang
           <progress aria-label="Progresso do desafio" value={progress[group].done} max={progress[group].total} />
         </div>
       </div>
-      {category==='De A a Z' && <p className="an-hint">Use a primeira letra do título como guia. Você pode ignorar o artigo inicial. A escolha do livro é livre.</p>}
-      <div className={'an-grid an-'+group}>{items.map((label,i)=>{
+      <div className="annual-guide">
+        <p>{group==='squares' ? 'Escolha uma casa para vincular um livro ou marcar a meta como concluída. O centro é livre.'
+          : group==='letters' ? 'Use a primeira letra do título como guia. Você pode ignorar o artigo inicial. A escolha do livro é livre.'
+          : 'Preencha cada moldura com um livro cuja capa tenha a cor indicada.'}</p>
+        {group==='squares' && <div className="annual-view" role="group" aria-label="Visualização do bingo">
+          <button type="button" aria-pressed={view==='grid'} onClick={()=>setView('grid')}><Grid2X2 size={15} aria-hidden="true"/>Cartela</button>
+          <button type="button" aria-pressed={view==='list'} onClick={()=>setView('list')}><List size={16} aria-hidden="true"/>Lista</button>
+        </div>}
+      </div>
+      <div className={'an-grid an-'+group+' annual-sheet'+(group==='squares' ? ' annual-bingo-'+view : '')}>{items.map((label,i)=>{
         const key=group==='squares'?String(i):label, value=state[group][key];
         const book = booksById.get(value);
-        if(group==='squares' && i===12) return <div className="an-free" key={key} aria-label="Paginarium, casa livre"><img src="/marca/paginarium.svg" alt=""/><span>Paginarium</span></div>;
-        return <button disabled={busy} key={key} className={'an-cell'+(value?' chosen':'')} onClick={event=>{
+        const ActionIcon = value ? Pencil : Plus;
+        const status = book?.title ?? (value==='*' ? 'Concluído' : value ? 'Livro indisponível' : 'Escolher livro');
+        const title = group==='letters' ? 'Letra '+label : group==='colors' ? 'Capa em '+colorLabel(key).toLocaleLowerCase('pt-BR') : label;
+        if(group==='squares' && i===12) return <div className="an-free" key={key} role="img" aria-label="Paginarium, casa livre">
+          <img src="/marca/paginarium.svg" alt=""/><span>Casa livre</span></div>;
+        return <button type="button" disabled={busy} key={key} className={'an-cell'+(value?' chosen':'')}
+          aria-haspopup="dialog" aria-label={(group==='squares' ? 'Casa '+(i+1)+', ' : '')+title+': '+status}
+          style={group==='colors'?{'--frame-color': colors[key]} as CSSProperties:undefined} onClick={event=>{
           choiceButton.current=event.currentTarget;
-          setSelection({group,key,label});
+          setConflict(false); setError(''); setSelection({group,key,label:title});
         }}>
-          {group==='colors'
-            ? <span className="an-color-label"><i aria-hidden="true" style={{background:colors[label]}}/><strong>{label}</strong></span>
-            : <strong>{label}</strong>}
-          {book
-            ? <AnnualBook book={book}/>
-            : value && <small><Check aria-hidden="true" size={13}/>{value==='*'?'Concluído':'Livro indisponível'}</small>}</button>;
+          {group==='colors' ? <>
+            <span className="annual-cover-frame" aria-hidden="true">{book
+              ? <BookCover title={book.title} coverUrl={book.coverUrl}/>
+              : <BookOpen size={25} strokeWidth={1.25}/>}</span>
+            <strong>{colorLabel(key)}</strong><span className="annual-slot-status">{status}</span>
+          </> : group==='letters' ? <>
+            <strong>{label}</strong><span className="annual-letter-rule" aria-hidden="true"/>
+            {book ? <AnnualBook book={book}/> : <span className="annual-slot-status">{status}</span>}
+            <ActionIcon aria-hidden="true" size={15} className="annual-letter-action" />
+          </> : <>
+            <span className="annual-cell-number">Casa {String(i+1).padStart(2,'0')}</span><strong>{label}</strong>
+            {book ? <AnnualBook book={book}/> : value && <small><Check aria-hidden="true" size={13}/>{status}</small>}
+          </>}
+        </button>;
       })}</div>
       {editingLabels && <BingoEditor year={year} journal={journal} initial={state} onState={setState} onClose={()=>{
         setEditingLabels(false); editButton.current?.focus();
       }}/>}
-      {selection&&<section className="an-picker"><h3>{selection.label}</h3><label>Vincular um livro da estante<select autoFocus disabled={busy} defaultValue={state[selection.group][selection.key]||''} key={selection.group+selection.key}
-        onChange={e=>void select(selection.group,selection.key,e.target.value)}>
-        <option value="">Selecione um livro</option>{selection.group==='squares'&&<option value="*">Marcar como concluído</option>}
-        {books.map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label>
-        <div>{state[selection.group][selection.key]&&<button disabled={busy} onClick={()=>void select(selection.group,selection.key,'')}>Limpar escolha</button>}
-        <button disabled={busy} onClick={closePicker}>Fechar</button></div></section>}
+      {selection&&<ChallengeBookPicker key={selection.group+':'+selection.key} title={selection.label} books={books}
+        context={category+' · '+year} allowMark={selection.group==='squares'}
+        initial={state[selection.group][selection.key]||''} busy={busy} error={error} conflict={conflict}
+        onRefresh={()=>void refreshChoice()} onSave={id=>void select(selection.group,selection.key,id)} onCancel={closePicker}/>}
     </> : <>
       <div className="an-heading"><h2>Favoritos do mês</h2><Heart size={22}/></div>
       <div className="an-months">{months.map((m,i)=>{

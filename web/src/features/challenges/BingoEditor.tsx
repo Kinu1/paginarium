@@ -3,9 +3,7 @@ import type { FormEvent } from 'react'
 import type { YearState } from '@contracts/contracts'
 import type { Journal } from '@/journal/Journal'
 import { ConflictError } from '@/shared/ConflictError'
-import { squares } from './model'
-
-const cells = squares.flatMap((text, index) => index === 12 ? [] : [{ key: String(index), number: index + 1, text }])
+import { bingoSquares } from './model'
 
 type Props = {
   year: number
@@ -16,6 +14,7 @@ type Props = {
 }
 
 export function BingoEditor({ year, initial, journal, onState, onClose }: Props) {
+  const cells = bingoSquares(year).flatMap((text, index) => index === 12 ? [] : [{ key: String(index), number: index + 1, text }])
   const dialog = useRef<HTMLDialogElement>(null)
   const feedback = useRef<HTMLHeadingElement>(null)
   const keepEditing = useRef<HTMLButtonElement>(null)

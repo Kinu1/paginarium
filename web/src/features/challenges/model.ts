@@ -2,16 +2,29 @@ import type { Book, YearState } from '@contracts/contracts';
 
 export const months = Array.from({ length: 12 }, (_, m) =>
   new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(2020, m, 1)));
-export const squares = [
-  'Autoria brasileira', 'Mais de 500 páginas', 'Publicado neste ano', 'Letra L no título', 'Novo autor',
-  'Livro comentado do ano', 'Uma leitura que emocionou', 'Outro país como cenário', 'Volume único', 'Desafio do ano concluído',
-  'Cinco luas', 'Indicação do BookTok', 'Casa livre', 'Capa rosa', 'Romance',
-  'Personagem favorito', 'Leitura de madrugada', 'Quatro livros no mês', 'Uma saga concluída', 'Três livros no mês',
-  'Leitura com música', 'Livro físico', 'No transporte público', 'Livro comprado', 'Escolhido pela capa',
-];
-export const colors: Record<string,string> = {
-  Vermelho:'#ab4b51', Laranja:'#cb723f', Amarelo:'#c49b37', Verde:'#54795d', Azul:'#4e769d', Anil:'#4b4d7d', Violeta:'#81628b',
-};
+// As posições do bingo e as chaves de cor são identificadores já salvos no diário.
+export function bingoSquares(year?: number, overrides: YearState['squareLabels'] = {}): string[] {
+  const defaults = [
+    'Um livro de um(a) autor(a) brasileiro(a)', '500+ páginas', 'Um livro publicado esse ano', 'Um livro com L no nome', 'Ler um novo autor',
+    year === undefined ? 'Um livro hypado do ano' : `Um livro hypado de ${year}`, 'Me emocionar lendo um livro', 'Um livro que passa em um país diferente', 'Um livro único', 'Completar um desafio do ano',
+    'Leitura de 5 luas', 'BookTok me fez ler', 'Casa livre', 'Um livro com capa rosa', 'Ler um livro de romance',
+    'Se apaixonar pelo personagem', 'Madrugar lendo', 'Ler mais de 3 livros no mês', 'Terminar uma saga', 'Ler mais de 2 livros no mês',
+    'Ler ouvindo música', 'Ler 1 livro físico', 'Ler em um transporte público', 'Comprar um livro', 'Ler um livro pela capa',
+  ];
+  return defaults.map((text, i) => i === 12 ? text : overrides[i] ?? text);
+}
+// Modelos pessoais não pertencem a um ano específico.
+export const squares = bingoSquares();
+
+const rainbow = [
+  ['Amarelo', 'Amarelo', '#c49b37'], ['Laranja', 'Laranja', '#cb723f'],
+  ['Vermelho', 'Vermelho', '#ab4b51'], ['Verde', 'Verde', '#54795d'],
+  ['Azul', 'Azul claro', '#79adce'], ['Anil', 'Azul escuro', '#334c74'],
+  ['Violeta', 'Roxo', '#80628e'],
+] as const;
+export const colors: Record<string, string> = Object.fromEntries(rainbow.map(([key, , hex]) => [key, hex]));
+const colorLabels: ReadonlyMap<string, string> = new Map(rainbow.map(([key, label]) => [key, label]));
+export const colorLabel = (key: string) => colorLabels.get(key) ?? key;
 export const letters = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
 const annualGoals = {
   squares: squares.flatMap((_, i) => i === 12 ? [] : [String(i)]),
