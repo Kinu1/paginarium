@@ -1,6 +1,6 @@
 import type { Competition as Tournament } from "../../../../shared/competition.js";
 import {
-  draw,
+  orderedSlots,
   replaceSlot,
   vote,
   type Slots,
@@ -28,7 +28,6 @@ export interface CompetitionStore {
 export class CompetitionService {
   constructor(
     private readonly store: CompetitionStore,
-    private readonly pickIndex: (bound: number) => number,
   ) {}
   list(owner: string) {
     return this.store.list(owner);
@@ -37,7 +36,7 @@ export class CompetitionService {
     return this.store.get(owner, id);
   }
   create(owner: string, name: string, ids: string[]) {
-    return this.store.create(owner, name, draw(ids, this.pickIndex));
+    return this.store.create(owner, name, orderedSlots(ids));
   }
   choose(
     owner: string,

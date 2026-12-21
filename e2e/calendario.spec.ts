@@ -1,3 +1,4 @@
+import { abrirDesafiosDemo, vincularLivro } from './helpers/desafios'
 import { expect, test } from '@playwright/test'
 
 for (const width of [390, 1440]) {
@@ -35,18 +36,55 @@ for (const width of [390, 1440]) {
       await ficha.getByRole('button', { name: 'Salvar ficha' }).click()
       await expect(page.getByRole('heading', { name: 'Sem atividade neste mês' })).toBeVisible()
     })
-    test('mostra a marca no centro livre e a capa nas casas do bingo e do A–Z', async ({ page }) => {
-      await page.goto('/app')
-      await page.getByRole('button', { name: 'Desafios', exact: true }).click()
-      await expect(page.locator('.an-free')).toHaveText('Paginarium')
-      await expect(page.locator('.an-free img')).toHaveAttribute('src', '/marca/paginarium.svg')
-      for (const [tab, tile] of [['Bingo','Autoria brasileira'], ['De A a Z','A']]) {
-        await page.getByRole('button', { name: tab, exact: true }).click()
-        await page.getByRole('button', { name: tile, exact: true }).click()
-        await page.getByLabel('Vincular um livro da estante').selectOption({ label: 'O atlas das marés' })
-        const filled = page.locator('.an-cell.chosen').filter({ hasText: 'O atlas das marés' })
-        await expect(filled.locator('img')).toHaveAttribute('src', '/capas/atlas.jpg')
+    test('mostra o centro livre, as capas vinculadas e a lista do A ao Z', async ({ page }) => {
+      await abrirDesafiosDemo(page)
+      const first = page.getByRole('button', { name: /^Casa 1, / })
+      const views = page.getByRole('group', { name: 'Visualização do bingo' })
+      const cartela = views.getByRole('button', { name: 'Cartela' })
+      await expect(views.getByRole('button', { name: width === 390 ? 'Lista' : 'Cartela' })).toHaveAttribute('aria-pressed', 'true')
+      await cartela.click()
+      const center = page.getByRole('img', { name: /casa livre/i })
+      await expect(center).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Casa 13,/ })).toHaveCount(0)
+      const cells = page.getByRole('button', { name: /^Casa [0-9]+,/ })
+      await expect(cells).toHaveCount(24)
+      const board = cells.or(center)
+      await expect(board).toHaveCount(25)
+      await expect(board.nth(12)).toHaveAccessibleName(/casa livre/i)
+      const points = await board.evaluateAll(nodes => nodes.map(node => {
+        const { left, top } = node.getBoundingClientRect()
+        return { left, top }
+      }))
+      for (let i = 0; i < points.length; i++) {
+        const col = i % 5, rowStart = i - col
+        expect(points[i].top).toBeCloseTo(points[rowStart].top, 0)
+        expect(points[i].left).toBeCloseTo(points[col].left, 0)
+        if (col > 0) expect(points[i].left).toBeGreaterThan(points[i - 1].left)
+        if (i >= 5) expect(points[i].top).toBeGreaterThan(points[i - 5].top)
       }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      await expect(first).toHaveAccessibleName(/autor\(a\) brasileiro\(a\)/i)
+      await expect(cells.nth(1)).toHaveAccessibleName(/500\+ páginas/i)
+      await expect(cells.last()).toHaveAccessibleName(/ler um livro pela capa/i)
+      await vincularLivro(page, first, 'O atlas das marés')
+      await expect(first.locator('img')).toHaveAttribute('src', '/capas/atlas.jpg')
+
+      await page.getByRole('button', { name: 'De A a Z', exact: true }).click()
+      const letters = page.getByRole('button', { name: /^Letra [A-Z]:/ })
+      await expect(letters).toHaveCount(26)
+      const rows = await letters.evaluateAll(nodes => nodes.map(node => ({
+        name: node.getAttribute('aria-label'),
+        y: node.getBoundingClientRect().top,
+      })))
+      for (const [i, letter] of [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].entries()) {
+        expect(rows[i].name).toMatch(new RegExp('^Letra ' + letter + ':'))
+        if (i > 0) expect(rows[i].y).toBeGreaterThan(rows[i - 1].y)
+      }
+      const a = letters.first()
+      await vincularLivro(page, a, 'O atlas das marés')
+      await expect(a).toHaveAccessibleName(/O atlas das marés/)
+      await expect(a.locator('img')).toHaveAttribute('src', '/capas/atlas.jpg')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     })
   })
 }

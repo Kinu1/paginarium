@@ -1,8 +1,8 @@
-import type { CompetitionRound as Round } from "../../../../../shared/competition.js";
+import type { CompetitionRound as Round, CompetitionFormat, CompetitionMatch } from "../../../../../shared/competition.js";
 import { DomainError } from "../../../shared/domain-error.js";
 
 type Source = number | string;
-type Pair = { id: string; round: Round; left: Source; right: Source };
+type Pair = { id: string; round: Round; left: Source; right: Source; third?: Source };
 
 function makePairs(
   count: number,
@@ -54,71 +54,70 @@ export const pairs = [
 export type Votes = Record<string, string>;
 export type Slots = (string | null)[];
 
-export function draw(ids: string[], pickIndex: (upperBound: number) => number) {
-  if (ids.length !== 22 || new Set(ids).size !== 22)
-    throw new DomainError("invalid", "Escolha 22 livros diferentes.");
-  const slots = [...ids];
-  for (let i = slots.length - 1; i > 0; i--) {
-    const next = pickIndex(i + 1);
-    [slots[i], slots[next]] = [slots[next], slots[i]];
-  }
-  return slots;
+// O comprimento é imutável: excluir um livro apenas esvazia sua posição.
+// Assim os torneios existentes mantêm exatamente suas vagas, confrontos e votos.
+const first12 = makePairs(6, "first12", "A", Array.from({ length: 12 }, (_, i) => i));
+const last6 = makePairs(3, "last6", "B", first12.map((m) => m.id));
+const manual: Pair[] = [
+  ...first12, ...last6,
+  { id: "F1", round: "final", left: last6[0].id, right: last6[1].id, third: last6[2].id },
+];
+export function formatOf(slots: Slots): CompetitionFormat {
+  if (slots.length === 12) return "manual12";
+  if (slots.length === 22) return "legacy22";
+  throw new DomainError("invalid", "Formato da competição não reconhecido.");
+}
+function schedule(slots: Slots) {
+  return formatOf(slots) === "manual12" ? manual : pairs;
+}
+export function orderedSlots(ids: string[]): string[] {
+  if (ids.length !== 12 || new Set(ids).size !== 12)
+    throw new DomainError("invalid", "Escolha 12 livros diferentes, um por posição.");
+  return [...ids];
 }
 
-export function matches(slots: (string | null)[], votes: Votes) {
+export function matches(slots: Slots, votes: Votes): CompetitionMatch[] {
   const winners = new Map<string, string | null>();
-  const participant = (source: Source) =>
-    typeof source === "number" ? slots[source] : (winners.get(source) ?? null);
-  return pairs.map((pair) => {
-    const left = participant(pair.left);
-    const right = participant(pair.right);
-    const voted = votes[pair.id];
-    const winner =
-      left && right && (voted === left || voted === right) ? voted : null;
-    winners.set(pair.id, winner);
-    return { id: pair.id, round: pair.round, left, right, winner };
+  const participant = (source: Source): string | null =>
+    typeof source === "number" ? (slots[source] ?? null) : (winners.get(source) ?? null);
+  return schedule(slots).map((match) => {
+    const left = participant(match.left);
+    const right = participant(match.right);
+    const third = match.third === undefined ? undefined : participant(match.third);
+    const choices = third === undefined ? [left, right] : [left, right, third];
+    const voted = votes[match.id];
+    const winner = choices.every(Boolean) && choices.includes(voted) ? voted : null;
+    winners.set(match.id, winner);
+    return { id: match.id, round: match.round, left, right, ...(third !== undefined && { third }), winner };
   });
 }
 
-export function invalidate(source: Source, votes: Votes) {
+export function invalidate(slots: Slots, source: Source, votes: Votes) {
   const next = { ...votes };
-  let child = pairs.find(
-    (pair) => pair.left === source || pair.right === source,
-  );
-  while (child) {
-    delete next[child.id];
-    const previous = child.id;
-    child = pairs.find(
-      (pair) => pair.left === previous || pair.right === previous,
-    );
+  // Cada confronto tem uma única próxima etapa; só esse caminho perde a decisão.
+  for (const match of schedule(slots)) {
+    if (match.left !== source && match.right !== source && match.third !== source) continue;
+    delete next[match.id];
+    source = match.id;
   }
   return next;
 }
 
-export function vote(
-  slots: (string | null)[],
-  votes: Votes,
-  matchId: string,
-  winnerId: string,
-) {
+export function vote(slots: Slots, votes: Votes, matchId: string, winnerId: string) {
   if (slots.includes(null))
     throw new DomainError("conflict", "Reponha as vagas antes de votar.");
   const match = matches(slots, votes).find((m) => m.id === matchId);
-  if (
-    !match ||
-    !match.left ||
-    !match.right ||
-    ![match.left, match.right].includes(winnerId)
-  )
-    throw new DomainError(
-      "invalid",
-      "Escolha um dos dois participantes deste confronto.",
-    );
+  if (!match) throw new DomainError("invalid", "Confronto fora desta competição.");
+  const choices = match.third === undefined ? [match.left, match.right] : [match.left, match.right, match.third];
+  if (!choices.every(Boolean) || !choices.includes(winnerId))
+    throw new DomainError("invalid", "Escolha um participante deste confronto após definir todas as suas vagas.");
   if (match.winner === winnerId) return votes;
-  return { ...invalidate(match.id, votes), [match.id]: winnerId };
+  return { ...invalidate(slots, matchId, votes), [matchId]: winnerId };
 }
 
 export function replaceSlot(slots: Slots, slot: number, bookId: string): Slots {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= slots.length)
+    throw new DomainError("invalid", "Posição fora desta competição.");
   if (slots[slot] !== null)
     throw new DomainError("conflict", "A vaga já está ocupada.");
   if (slots.includes(bookId))

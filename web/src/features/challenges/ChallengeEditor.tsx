@@ -3,7 +3,7 @@ import type { ChallengeFormat, ChallengeRules, PersonalChallenge } from '@contra
 import { colors, letters, squares } from './model'
 
 export const formatNames: Record<ChallengeFormat, string> = {
-  list: 'Lista de metas', bingo: 'Bingo 5×5', alphabet: 'A–Z', rainbow: 'Arco-íris', competition: 'Competição de 22 livros',
+  list: 'Lista de metas', bingo: 'Bingo 5×5', alphabet: 'A–Z', rainbow: 'Arco-íris', competition: 'Competição de livros',
 }
 function initialItems(format: ChallengeFormat): ChallengeRules['items'] {
   switch (format) {

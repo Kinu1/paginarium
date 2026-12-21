@@ -1,3 +1,4 @@
+import { abrirDesafiosDemo, vincularLivro } from './helpers/desafios'
 import { expect, test } from '@playwright/test'
 
 for (const width of [390, 1440]) {
@@ -31,12 +32,25 @@ for (const width of [390, 1440]) {
 
     test('mostra as capas no arco-íris e na votação do favorito do ano', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-09-15T12:00:00Z'))
-      await page.goto('/app')
-      await page.getByRole('button', { name: 'Desafios', exact: true }).click()
+      await abrirDesafiosDemo(page)
       await page.getByRole('button', { name: 'Arco-íris', exact: true }).click()
-      await page.getByRole('button', { name: 'Azul', exact: true }).click()
-      await page.getByLabel('Vincular um livro da estante').selectOption({ label: 'O atlas das marés' })
-      const slot = page.getByRole('button', { name: /Azul.*O atlas das marés/ })
+      await vincularLivro(page, page.getByRole('button', { name: /^Capa em azul claro:/i }), 'O atlas das marés')
+      const covers = page.getByRole('button', { name: /^Capa em (amarelo|laranja|vermelho|verde|azul claro|azul escuro|roxo):/i })
+      await expect(covers).toHaveCount(7)
+      const palette = ['Amarelo', 'Laranja', 'Vermelho', 'Verde', 'Azul claro', 'Azul escuro', 'Roxo']
+      const boxes = await covers.evaluateAll(nodes => nodes.map(n => {
+        const { x, y, width } = n.getBoundingClientRect()
+        return { name: n.getAttribute('aria-label'), x: x + width / 2, y }
+      }))
+      for (const [i, color] of palette.entries()) expect(boxes[i].name).toMatch(new RegExp('^Capa em ' + color + ':', 'i'))
+      expect(boxes[0].y).toBeCloseTo(boxes[1].y, 0)
+      expect(boxes[1].y).toBeCloseTo(boxes[2].y, 0)
+      expect(boxes[3].y).toBeGreaterThan(boxes[0].y)
+      expect(boxes[3].y).toBeCloseTo(boxes[4].y, 0)
+      expect(boxes[4].y).toBeCloseTo(boxes[5].y, 0)
+      expect(boxes[6].y).toBeGreaterThan(boxes[3].y)
+      expect(boxes[6].x).toBeCloseTo(boxes[1].x, 0)
+      const slot = page.getByRole('button', { name: /Capa em azul claro:.*O atlas das marés/i })
       await expect(slot.locator('img')).toHaveAttribute('src', '/capas/atlas.jpg')
       await expect(slot).toBeFocused()
       await page.getByRole('navigation', { name: 'Desafios anuais' }).getByRole('button', { name: 'Favoritos' }).click()
@@ -53,25 +67,22 @@ for (const width of [390, 1440]) {
 
     test('troca o ano sem sair da categoria e explica que o A a Z é livre', async ({ page }) => {
       await page.clock.setFixedTime(new Date('2026-09-15T12:00:00Z'))
-      await page.goto('/app')
-      await page.getByRole('button', { name: 'Desafios', exact: true }).click()
+      await abrirDesafiosDemo(page)
       const rainbow = page.getByRole('button', { name: 'Arco-íris', exact: true })
       const year = page.getByLabel('Diário de')
       await rainbow.click()
-      await page.getByRole('button', { name: 'Azul', exact: true }).click()
-      await page.getByLabel('Vincular um livro da estante').selectOption({ label: 'O atlas das marés' })
-      await expect(page.getByRole('button', { name: /Azul.*O atlas das marés/ })).toBeVisible()
+      await vincularLivro(page, page.getByRole('button', { name: /^Capa em azul claro:/i }), 'O atlas das marés')
+      await expect(page.getByRole('button', { name: /Capa em azul claro:.*O atlas das marés/i })).toBeVisible()
       await year.selectOption('2025')
       await expect(rainbow).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByRole('heading', { name: 'Arco-íris de capas' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Azul', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Capa em azul claro: Escolher livro/i })).toBeVisible()
       await year.selectOption('2026')
-      await expect(page.getByRole('button', { name: /Azul.*O atlas das marés/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Capa em azul claro:.*O atlas das marés/i })).toBeVisible()
 
       await page.getByRole('button', { name: 'De A a Z', exact: true }).click()
       await expect(page.getByText(/Use a primeira letra do título como guia.*A escolha do livro é livre/)).toBeVisible()
-      await page.getByRole('button', { name: 'Z', exact: true }).click()
-      await page.getByLabel('Vincular um livro da estante').selectOption({ label: 'O atlas das marés' })
+      await vincularLivro(page, page.getByRole('button', { name: /^Letra Z:/ }), 'O atlas das marés')
       await expect(page.getByRole('button', { name: /Z.*O atlas das marés/ })).toBeVisible()
     })
   })

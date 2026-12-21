@@ -1,5 +1,4 @@
 import { PrismaCommunityStore } from "../dist/modules/community/persistence/prisma-community.store.js";
-import { randomInt } from "node:crypto";
 import { PrismaCompetitionStore } from "../dist/modules/competition/persistence/prisma-competition.store.js";
 import "reflect-metadata";
 import assert from "node:assert/strict";
@@ -14,7 +13,7 @@ import { progressSchema } from "../dist/modules/community/rules.schema.js";
 
 test("publica só regras e a cópia editável nasce privada e independente", async () => {
   const { db, owner, other, books, foreign, close } = await fixture();
-  const svc = new CommunityService(new PrismaCommunityStore(db), randomInt);
+  const svc = new CommunityService(new PrismaCommunityStore(db));
   const rules = {
     name: "Meta",
     description: "Projeto de leitura",
@@ -75,20 +74,22 @@ test("publica só regras e a cópia editável nasce privada e independente", asy
     );
     const tournamentRules = { ...rules, format: "competition", items: [] };
     const model = await svc.create(owner, tournamentRules);
+    const ordered = books.slice(0, 12).reverse();
     const tournament = await svc.startCompetition(
       owner,
       model.id,
       model.revision,
-      books,
+      ordered,
     );
     assert.equal(tournament.challengeId, model.id);
-    assert.equal(tournament.matches.length, 21);
+    assert.equal(tournament.matches.length, 10);
+    assert.deepEqual(tournament.slots, ordered);
     await assert.rejects(
-      svc.startCompetition(owner, model.id, model.revision, books),
+      svc.startCompetition(owner, model.id, model.revision, ordered),
       (e) => e.kind === "conflict",
     );
     await assert.rejects(
-      svc.startCompetition(owner, model.id, model.revision + 1, books),
+      svc.startCompetition(owner, model.id, model.revision + 1, ordered),
       (e) => e.kind === "conflict",
     );
     const library = createLibraryService(db);
@@ -108,10 +109,9 @@ test("publica só regras e a cópia editável nasce privada e independente", asy
     await new BooksController(library).remove(owner, upper, "1");
     const after = await new CompetitionService(
       new PrismaCompetitionStore(db),
-      randomInt,
     ).get(owner, tournament.id);
     assert.equal(after.slots[tournament.slots.indexOf(books[0])], null);
-    assert.equal(after.slots.filter(Boolean).length, 21);
+    assert.equal(after.slots.filter(Boolean).length, 11);
     assert.deepEqual((await library.year(owner, 2026)).squares, {});
     assert.deepEqual(
       (await svc.mine(owner)).find((challenge) => challenge.id === item.id)

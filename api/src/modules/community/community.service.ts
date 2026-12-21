@@ -1,5 +1,5 @@
 import { DomainError } from "../../shared/domain-error.js";
-import { draw } from "../competition/domain/bracket.js";
+import { orderedSlots } from "../competition/domain/bracket.js";
 import type { Competition as Tournament } from "../../../../shared/competition.js";
 import type {
   PersonalChallenge as Challenge,
@@ -42,7 +42,6 @@ export interface CommunityStore {
 export class CommunityService {
   constructor(
     private readonly store: CommunityStore,
-    private readonly pickIndex: (bound: number) => number,
   ) {}
   mine(owner: string) {
     return this.store.mine(owner);
@@ -88,7 +87,7 @@ export class CommunityService {
         throw new DomainError("invalid", "Este desafio usa outro formato.");
       return change.startTournament(
         change.current.rules.name,
-        draw(ids, this.pickIndex),
+        orderedSlots(ids),
       );
     });
   }

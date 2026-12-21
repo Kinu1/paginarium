@@ -1,3 +1,4 @@
+import { abrirDesafiosDemo } from './helpers/desafios';
 import { expect, test } from '@playwright/test';
 import { api, entrar as login, leitor as account } from './helpers/leitor';
 
@@ -55,13 +56,24 @@ test('salva no PostgreSQL, recupera o rascunho offline e sincroniza com um segun
   expect(await list.json()).toEqual([]);
 });
 
-test('vincula uma capa ao bingo e preserva o progresso após recarregar',async({page})=>{
-  await page.goto('/app');
-  await page.getByRole('button',{name:'Desafios',exact:true}).click();
-  await page.getByRole('button',{name:'Autoria brasileira',exact:true}).click();
-  await page.getByLabel('Vincular um livro da estante').selectOption({label:'O atlas das marés'});
-  await expect(page.getByRole('button',{name:/Autoria brasileira.*O atlas das marés/})).toBeVisible();
+test('cancela a escolha sem salvar e preserva a capa confirmada ao recarregar', async ({ page }) => {
+  await abrirDesafiosDemo(page);
+  const casa = page.getByRole('button', { name: /^Casa 1, / });
+  const dialogo = page.getByRole('dialog');
+  const selecao = dialogo.getByLabel('Vincular um livro da estante');
+  const progresso = page.getByRole('progressbar', { name: 'Progresso do desafio' });
+  await casa.click();
+  await selecao.selectOption({ label: 'O atlas das marés' });
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(casa).not.toHaveAccessibleName(/O atlas das marés/);
+  await expect(casa).toBeFocused();
+  await expect(progresso).toHaveAttribute('value', '0');
+  await casa.click();
+  await selecao.selectOption({ label: 'O atlas das marés' });
+  await dialogo.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(casa).toHaveAccessibleName(/O atlas das marés/);
   await page.reload();
-  await page.getByRole('button',{name:'Desafios',exact:true}).click();
-  await expect(page.getByRole('button',{name:/Autoria brasileira.*O atlas das marés/})).toBeVisible();
+  await page.getByRole('button', { name: 'Desafios', exact: true }).click();
+  await expect(casa).toHaveAccessibleName(/O atlas das marés/);
+  await expect(progresso).toHaveAttribute('value', '1');
 });
