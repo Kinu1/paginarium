@@ -5,7 +5,7 @@ import type { Prisma } from "../../../generated/prisma/client.js";
 import { Database } from "../../../platform/database/database.js";
 import { lockOwnedBooks } from "../../../platform/database/lock-owned-books.js";
 import { DomainError } from "../../../shared/domain-error.js";
-import { matches } from "../domain/bracket.js";
+import { formatOf, matches } from "../domain/bracket.js";
 import type {
   ChangeBracket,
   CompetitionStore,
@@ -24,6 +24,7 @@ function present(row: Competition): Tournament {
   const slots = row.slots as (string | null)[];
   const votes = row.votes as Record<string, string>;
   return {
+    format: formatOf(slots),
     id: row.id,
     name: row.name,
     challengeId: row.challengeId,
@@ -43,7 +44,7 @@ async function locked(tx: Tx, owner: string, id: string, revision: number) {
   return present(rows[0]);
 }
 
-/** O chamador já reteve as linhas dos 22 livros; reutilizado na instância de um desafio pessoal. */
+/** O chamador já reteve as linhas dos livros participantes; reutilizado na instância de um desafio pessoal. */
 export async function insertCompetition(
   tx: Tx,
   owner: string,

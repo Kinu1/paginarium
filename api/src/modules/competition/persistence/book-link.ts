@@ -18,7 +18,7 @@ export async function clearCompetitionBook(tx: Tx, owner: string, id: string) {
       where: { id: row.id },
       data: {
         slots,
-        votes: invalidate(slot, votes),
+        votes: invalidate(slots, slot, votes),
         revision: { increment: 1 },
       },
     });

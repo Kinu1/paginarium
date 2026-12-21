@@ -1,0 +1,81 @@
+/* As cores e a tipografia seguem a edição noturna do diário. */
+dialog.cup-celebration {
+  margin: auto; padding: 0; box-sizing: border-box;
+  width: min(26rem, calc(100vw - 2rem)); max-width: none;
+  max-height: calc(100dvh - 2rem); overflow-y: auto;
+  color: #faf8f2; background: #112536;
+  border: 1px solid #a18a61; border-radius: 1rem;
+  box-shadow: 0 1.25rem 5rem #07121e55;
+}
+.cup-celebration::backdrop { background: #08131dcc; }
+.cup-celebration-card { padding: clamp(1.25rem, 5vw, 2rem); text-align: center; }
+.cup-celebration h2.cup-celebration-label {
+  display: inline-flex; align-items: center; gap: .5rem; margin: 0;
+  color: #efcf8c; font: 650 .76rem/1.4 'DM Sans', system-ui, sans-serif;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.cup-celebration-stage {
+  position: relative; isolation: isolate; display: grid; place-items: center;
+  min-height: 11.5rem; margin-top: .35rem; overflow: hidden;
+  background: radial-gradient(ellipse at center, #27425380, transparent 68%);
+}
+.cup-prize-cover {
+  display: block; box-sizing: border-box; width: 6.25rem; aspect-ratio: 2/3;
+  border: 1px solid #c5a361; border-radius: .16rem .4rem .4rem .16rem;
+  overflow: hidden; box-shadow: 0 .6rem 1.2rem #08131b9c;
+}
+.cup-prize-cover .book-cover, .cup-prize-cover .book-cover img, .cup-prize-cover .fallback-cover {
+  display: block; width: 100%; height: 100%; border-radius: 0;
+}
+.cup-prize-cover .book-cover img { object-fit: cover; }
+.cup-prize-cover .fallback-cover {
+  display: grid; align-content: center; justify-items: center; gap: .65rem; box-sizing: border-box;
+  padding: .5rem; overflow: hidden; color: #f5dfb2; background: #253f50;
+}
+.cup-prize-cover .fallback-cover > span {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere; font: 400 .95rem/1.15 Georgia, serif;
+}
+.cup-celebration-effects { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.cup-firework { position: absolute; width: 20%; max-width: 4rem; color: #e6bf78; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; }
+.cup-firework-left { left: 3%; top: 16%; }
+.cup-firework-right { right: 3%; bottom: 10%; width: 16%; color: #9ab7c6; }
+.cup-firework-fine { opacity: .58; stroke-width: 1; }
+.cup-confetti i {
+  position: absolute; top: 8%; left: var(--x); width: 3px; height: 7px;
+  background: #dcb576; opacity: 0; border-radius: 1px;
+}
+.cup-confetti i:nth-child(1) { --x: 7%; --drift: .8rem; --delay: .04s; }
+.cup-confetti i:nth-child(2) { --x: 18%; --drift: -.65rem; --delay: .27s; }
+.cup-confetti i:nth-child(3) { --x: 24%; --drift: .35rem; --delay: .16s; }
+.cup-confetti i:nth-child(4) { --x: 31%; --drift: -.5rem; --delay: .42s; }
+.cup-confetti i:nth-child(5) { --x: 70%; --drift: .5rem; --delay: .18s; }
+.cup-confetti i:nth-child(6) { --x: 77%; --drift: -.5rem; --delay: .34s; }
+.cup-confetti i:nth-child(7) { --x: 85%; --drift: .65rem; --delay: .47s; }
+.cup-confetti i:nth-child(8) { --x: 93%; --drift: -.8rem; --delay: .09s; }
+.cup-confetti i:nth-child(even) { background: #a8c4d2; }
+.cup-prize-divider { display:flex; align-items:center; justify-content:center; gap:.55rem; color:#ddbb79; }
+.cup-prize-divider::before, .cup-prize-divider::after { content:''; width:2.3rem; height:1px; background:#8d7d5d; }
+.cup-celebration h3 {
+  margin: .6rem 0 .2rem; color: #faf8f2; overflow-wrap: anywhere; text-wrap: balance;
+  font: 400 clamp(1.9rem, 5.2vw, 2.65rem)/1.05 'Instrument Serif', Georgia, serif;
+}
+.cup-celebration-copy p { margin: .8rem 0 0; color: #d8e0dc; font-size: .87rem; line-height: 1.5; }
+.cup-celebration-copy .cup-prize-author { margin-top: .35rem; color: #e7c78a; overflow-wrap: anywhere; }
+.cup-celebration button.cup-prize-close {
+  margin-top: 1.2rem; min-width: 7rem; min-height: 44px; padding: .55rem 1.4rem;
+  border: 1px solid #e6c788; border-radius: .45rem; background: #ebcc93; color: #122432;
+  font: 650 .9rem/1.3 'DM Sans', system-ui, sans-serif; cursor: pointer;
+}
+.cup-celebration button.cup-prize-close:focus-visible { outline: 2px solid #fffaf0; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cup-firework { animation: cup-prize-bloom .95s ease-out both; }
+  .cup-firework-right { animation-delay: .24s; }
+  .cup-confetti i { animation: cup-prize-fall 1.75s ease-out var(--delay) 1 both; }
+}
+@keyframes cup-prize-bloom { from { opacity: 0; transform: scale(.45); } to { opacity: 1; transform: scale(1); } }
+@keyframes cup-prize-fall {
+  0% { opacity: 0; transform: translateY(0) rotate(12deg); }
+  22% { opacity: .85; }
+  100% { opacity: 0; transform: translate(var(--drift), 8rem) rotate(145deg); }
+}

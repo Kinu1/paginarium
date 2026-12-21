@@ -10,6 +10,7 @@ Diário de leitura em português para organizar livros pelas capas, acompanhar o
 
 - **Organizar a estante:** buscar livros por título, autor ou ISBN, cadastrar edições manualmente e organizar a coleção por status e tags.
 - **Registrar leituras e releituras:** acompanhar o progresso em páginas ou percentual, marcar os dias no calendário e guardar notas em luas e resenhas separadas para cada leitura.
+- **Participar de desafios literários:** completar o bingo, organizar leituras de A a Z e preencher o arco-íris com capas. Na conta, montar uma competição com um livro por mês, definir os vencedores dos duelos e escolher o campeão entre três finalistas; competições anteriores de 22 livros continuam acessíveis.
 - **Revisitar o ano:** filtrar o histórico, escolher favoritos e personalizar o bingo anual sem perder o progresso. Também é possível copiar modelos de desafios da comunidade.
 
 A demonstração dispensa login, usa livros fictícios e salva as alterações no navegador. Na conta, a busca consulta a Open Library e, para ISBNs brasileiros, também a BrasilAPI. A consulta ao Google Books é opcional. [Saiba como funciona a busca](docs/catalogo.md).

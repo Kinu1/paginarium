@@ -11,7 +11,7 @@ const create = z.strictObject({
 });
 const choice = z.strictObject({
   revision,
-  matchId: z.string().regex(/^(P[1-6]|O[1-8]|Q[1-4]|S[12]|F1)$/),
+  matchId: z.string().regex(/^(A[1-6]|B[1-3]|P[1-6]|O[1-8]|Q[1-4]|S[12]|F1)$/),
   winnerId: uuid,
 });
 const replacement = z.strictObject({ revision, bookId: uuid });

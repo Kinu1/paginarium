@@ -32,7 +32,7 @@ test("alterar progresso verifica cada livro uma vez e protege o formato já esco
       });
     },
   };
-  const svc = new CommunityService(store, () => 0);
+  const svc = new CommunityService(store);
   const changes = await svc.edit("pessoa", "meta", 2, fields, {
     uma: "a",
     duas: "a",

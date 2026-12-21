@@ -126,7 +126,7 @@ function YearJournal({books,journal,api,year,yearPicker,category,onCategoryChang
     'De A a Z': `${progress.letters.done}/${progress.letters.total} letras`,
     'Arco-íris': `${progress.colors.done}/${progress.colors.total} cores`,
     Favoritos: `${nominees.filter(Boolean).length}/12 meses`,
-    Competição: '22 livros por chave',
+    Competição: '12 livros por chave',
   };
   return <>
     <header className="challenge-overview">
